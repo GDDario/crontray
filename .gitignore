@@ -1,0 +1,26 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# Test and tooling output
+/tests/**/*.snap.new
+/proptest-regressions/
+lcov.info
+/coverage/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+
+# Local scratch
+.scratches/
+
+# Local data must never be committed
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+settings.local.toml

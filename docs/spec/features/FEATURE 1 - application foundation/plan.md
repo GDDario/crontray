@@ -1,0 +1,150 @@
+# SECTION 2: PLAN - Application foundation
+
+## Required context
+Read `docs/spec/project/constitution.md`, `architecture.md`, `conventions.md`, `threat-model.md`, and ADRs 0001, 0002, 0003 (single instance), 0005. This feature's `spec.md` and `contract.md` are the source of truth.
+
+## Architecture impact
+Creates the crate and these modules only:
+
+```text
+src/main.rs            # args, tracing init, app::run(), exit codes
+src/lib.rs             # crate lints, module declarations
+src/app/mod.rs         # composition root + lifecycle (run/shutdown)
+src/app/paths.rs       # AppPaths: resolve + ensure owner-only
+src/app/settings.rs    # Settings, SettingsStore (load/save atomic, preserve unknown keys)
+src/app/state.rs       # AppState with `warnings: Vec<AppWarning>` (other fields added later)
+src/app/events.rs      # AppCommand::{Exit, Activate}
+src/core/clock.rs      # Clock trait, SystemClock, FixedClock (test)
+src/core/ids.rs        # IdGenerator trait, UuidV7Generator, SequentialIdGenerator (test)
+src/core/logging.rs    # tracing subscriber: rolling file + stderr, level resolution
+tests/architecture.rs
+tests/contract_coverage.rs
+tests/logging_hygiene.rs
+.github/workflows/ci.yml
+deny.toml
+```
+
+`src/core/` is a small shared kernel (no I/O in `clock`/`ids` traits) and is added to `architecture.md` §3 in Task 1.
+
+Single instance: on Linux, the process owns the D-Bus session name `io.github.gddario.Crontray` via `GtkApplication` (ADR 0003). Because GTK is introduced by Feature 5, this feature implements single instance with a zbus name request `DoNotQueue`; on failure it calls `Activate` on the existing instance's `org.freedesktop.Application`-style interface and exits. Feature 5 replaces it with `GtkApplication` while keeping CT-FND-02/03 green.
+
+## Data model changes
+- `AppWarning { kind: AppWarningKind, subject: WarningSubject }` where `AppWarningKind ∈ {PermissionsTooBroad, PermissionsNotRepairable, SettingsUnreadable, SettingsInvalid, LogDirUnwritable, InvalidLogLevelOverride}`.
+- `Settings { log_level: LogLevel, ..defaults }` + `extra: toml::Table` for unknown keys.
+- No database (Feature 8).
+
+## Interfaces
+- `app::run(args: Args) -> Result<ExitCode, StartupError>`
+- `AppPaths::resolve(env: &dyn EnvSource) -> Result<AppPaths, StartupError>`; `AppPaths::ensure_private(&self) -> Vec<AppWarning>`
+- `SettingsStore::load(&self) -> (Settings, Option<AppWarning>)`; `SettingsStore::save(&self, &Settings) -> Result<(), SettingsError>`
+- `trait Clock: Send + Sync { fn now(&self) -> UtcTimestamp; }`
+- `trait IdGenerator: Send + Sync { fn new_execution_id(&self) -> ExecutionId; }` (type lives in Feature 2; here a `Uuid7` newtype placeholder in `core::ids`)
+- `StartupError` variants: `NoUsableDataLocation`, `RuntimeInit`, `InstanceCheck`.
+
+## Platform sources and permissions
+Linux only in this feature: session bus (single instance), `chmod`/`stat` via `std::os::unix::fs`. Windows equivalents are stubs behind `cfg` that return `Unsupported` until Feature 14.
+
+## Dependencies
+| Crate | Why |
+| --- | --- |
+| `tokio` (rt-multi-thread, macros, sync, time, signal) | Async runtime mandated by the brief |
+| `tracing`, `tracing-subscriber`, `tracing-appender` | Structured logging mandated by the brief; appender gives rotation |
+| `thiserror` | Typed errors (conventions §7) |
+| `anyhow` | `main.rs` only |
+| `serde`, `toml` | Settings file (ADR 0002) |
+| `directories` | Platform paths without hand-written per-OS logic |
+| `jiff` | `UtcTimestamp` (ADR 0006) |
+| `uuid` (v7) | Execution ids |
+| `zbus` (linux) | Single instance name on the session bus |
+| dev: `tempfile`, `proptest` | Test isolation, property tests |
+
+`tracing-appender` rotates by time, not size; size bound implemented by a small custom `MakeWriter` [ASSUMPTION: acceptable instead of another crate].
+
+## Testing strategy
+- Unit: paths, permissions (in `tempfile` dirs), settings load/save, level precedence, clock/id fakes.
+- Contract (`tests/contract/fnd_contract.rs`): single instance with a private D-Bus daemon (`dbus-daemon --session --print-address`) — `#[ignore]` if `dbus-daemon` is not installed; shutdown timing with an in-process run.
+- Static tests: architecture, contract coverage, logging hygiene parse source files with `syn`.
+- Manual: none.
+
+## Security and performance constraints
+- Directory creation uses `DirBuilder::mode(0o700)`; files opened with `OpenOptions::mode(0o600)` and `O_NOFOLLOW` where applicable.
+- Atomic save: temp file in the same directory, `fsync`, `rename`, `fsync` dir.
+- Startup to "instance ready" ≤ 300 ms without UI.
+
+## Tasks
+
+### Task 1: Crate skeleton and CI
+**What to build:** `Cargo.toml` (edition 2024, rust-version, lints), `lib.rs`/`main.rs`, empty `app` module, `deny.toml`, GitHub Actions workflow running the four gates; add `src/core/` to `architecture.md` §3.
+**Files likely affected:** `Cargo.toml`, `src/main.rs`, `src/lib.rs`, `deny.toml`, `.github/workflows/ci.yml`, `docs/spec/project/architecture.md`
+**Contract scenarios:** CT-FND-01, CT-FND-17
+**Dependencies:** none
+- [ ] Write `ct_fnd_01_library_and_binary_build` (asserts the library exposes `app::run` and the binary target exists) and confirm it fails
+- [ ] Create the crate and make it pass
+- [ ] Add CI workflow and `deny.toml`; confirm a deliberate clippy warning fails CI locally (`act` or manual run), then remove it
+
+### Task 2: Guard tests (architecture, contract coverage, logging hygiene)
+**What to build:** The three static tests with fixtures that prove they detect violations.
+**Files likely affected:** `tests/architecture.rs`, `tests/contract_coverage.rs`, `tests/logging_hygiene.rs`, `tests/fixtures/guards/*`
+**Contract scenarios:** CT-FND-09, CT-FND-15, CT-FND-16
+**Dependencies:** Task 1
+- [ ] Write failing tests that run each guard against a violating fixture tree and expect a reported violation
+- [ ] Implement the guards (parse with `syn`; contracts parsed by regex on `@CT-` tags)
+- [ ] Run guards against the real tree; refactor
+
+### Task 3: Clock and id providers
+**What to build:** `Clock`, `IdGenerator`, system and test implementations.
+**Files likely affected:** `src/core/clock.rs`, `src/core/ids.rs`
+**Contract scenarios:** CT-FND-14
+**Dependencies:** Task 1
+- [ ] Write failing `ct_fnd_14_*` tests (fixed clock returns the configured instant; sequential ids are ordered and deterministic; system ids are UUIDv7)
+- [ ] Implement
+- [ ] Refactor
+
+### Task 4: Paths and private directories
+**What to build:** `AppPaths` resolve/ensure with permission repair and warnings.
+**Files likely affected:** `src/app/paths.rs`, `src/app/state.rs`
+**Contract scenarios:** CT-FND-04, CT-FND-05, CT-FND-06
+**Dependencies:** Task 1
+- [ ] Write failing tests in temp dirs (missing → created 0700; 0755 owned → 0700 + warning; not owned → untouched + warning)
+- [ ] Implement
+- [ ] Refactor
+
+### Task 5: Settings file
+**What to build:** `SettingsStore` load/save semantics.
+**Files likely affected:** `src/app/settings.rs`
+**Contract scenarios:** CT-FND-11, CT-FND-12, CT-FND-13
+**Dependencies:** Task 4
+- [ ] Write failing tests (missing → defaults; invalid → defaults + warning + file unchanged; save preserves unknown keys and is atomic)
+- [ ] Implement
+- [ ] Refactor
+
+### Task 6: Logging
+**What to build:** Subscriber with size-bounded rotation, level precedence, stderr when a TTY.
+**Files likely affected:** `src/core/logging.rs`, `src/main.rs`
+**Contract scenarios:** CT-FND-07, CT-FND-08
+**Dependencies:** Tasks 4, 5
+- [ ] Write failing tests (rotation keeps ≤ 5 files ≤ 5 MiB; env override wins; invalid override → warning)
+- [ ] Implement
+- [ ] Refactor
+
+### Task 7: Lifecycle, single instance, shutdown, startup failure
+**What to build:** `app::run`, signal handling, Exit command, single-instance name ownership and activation hand-off.
+**Files likely affected:** `src/app/mod.rs`, `src/app/events.rs`, `src/main.rs`, `tests/contract/fnd_contract.rs`
+**Contract scenarios:** CT-FND-02, CT-FND-03, CT-FND-10, CT-FND-18
+**Dependencies:** Tasks 3–6
+- [ ] Write failing contract tests (private bus for single instance; Exit completes < 3 s; no data location → non-zero exit + stderr message)
+- [ ] Implement
+- [ ] Refactor; all gates green
+
+## Review checkpoint
+Confirm the application id, the per-session single-instance rule, and the log retention numbers before Task 1.
+
+## Assumptions to review
+1. Assumption: Application id is `io.github.gddario.Crontray` — Impact: HIGH (appears in D-Bus names, desktop files, and later installers; changing it after release breaks single instance and autostart)
+   Assumption answer: Pending
+2. Assumption: Single instance is per graphical session, not per user across sessions — Impact: MEDIUM
+   Assumption answer: Pending
+3. Assumption: Logs rotate at 5 files × 5 MiB using a small custom size-based writer — Impact: LOW
+   Assumption answer: Pending
+4. Assumption: A symlinked settings file is followed only when its target is owned by the user and is never replaced — Impact: LOW
+   Assumption answer: Pending

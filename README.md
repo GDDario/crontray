@@ -1,0 +1,72 @@
+# Crontray
+
+**Universal scheduler monitor — a lightweight system tray app that shows what your operating system's schedulers are running, and whether it actually worked.**
+
+Crontray watches the schedulers that already exist on your machine — cron, anacron and systemd timers on Linux, and Task Scheduler on Windows — regardless of who created the tasks. It lists every task it can see, follows their executions, keeps a history, and turns its tray icon green, yellow, red, or gray accordingly.
+
+Crontray is **not** a scheduler. It never runs, edits, enables, or deletes tasks, and it never asks for administrator rights. When the operating system hides something from an ordinary user, Crontray tells you what is hidden and why instead of guessing.
+
+> **Status:** specification phase. The documents below define the product; no production code exists yet.
+
+## What the tray colors mean
+
+| Icon | Meaning |
+| --- | --- |
+| 🟢 check | All monitored tasks are healthy |
+| 🟡 clock | A task is running or needs attention |
+| 🔴 cross | A task failed (until a later run succeeds or you acknowledge it) |
+| ⚪ dash | Monitoring is paused, starting, or no scheduler is available |
+
+"Healthy" never means "assumed fine": a run is counted as successful only when the system reported success. Runs whose result the scheduler does not record (common for cron) are shown as *unverified*.
+
+## Supported schedulers (planned)
+
+| OS | Schedulers | First delivered in |
+| --- | --- | --- |
+| Linux (popular desktops via StatusNotifierItem: KDE Plasma, GNOME with SNI extension, XFCE, more added incrementally) | cron, `/etc/cron.d`, periodic directories, anacron, systemd timers (system and user) | Phases 1–3 |
+| Windows 10/11 | Task Scheduler | Phase 4 |
+
+What can actually be observed on each platform, and what needs extra permissions, is documented in [`docs/spec/project/platform-analysis.md`](docs/spec/project/platform-analysis.md) §4.
+
+## Roadmap
+
+| Phase | Feature | Folder |
+| --- | --- | --- |
+| 1 | Application foundation | `docs/spec/features/FEATURE 1 - application foundation` |
+| 1 | Scheduler abstraction and task model | `FEATURE 2 - scheduler abstraction and task model` |
+| 1 | Linux cron and anacron discovery | `FEATURE 3 - linux cron and anacron discovery` |
+| 1 | Linux systemd timer discovery | `FEATURE 4 - linux systemd timer discovery` |
+| 1 | Linux tray interface | `FEATURE 5 - linux tray interface` |
+| 2 | Execution monitoring engine | `FEATURE 6 - execution monitoring engine` |
+| 2 | Linux execution evidence | `FEATURE 7 - linux execution evidence` |
+| 2 | SQLite persistence | `FEATURE 8 - sqlite persistence` |
+| 2 | Dashboard and task views | `FEATURE 9 - dashboard and task views` |
+| 3 | Execution history and logs | `FEATURE 10 - execution history and logs` |
+| 3 | Desktop notifications | `FEATURE 11 - desktop notifications` |
+| 3 | Permissions and read-only safety | `FEATURE 12 - permissions and read-only safety` |
+| 3 | Settings and about | `FEATURE 13 - settings and about` |
+| 4 | Windows Task Scheduler support | `FEATURE 14 - windows task scheduler support` |
+| 5 | Performance and release | `FEATURE 15 - performance and release` |
+
+## How this project is built
+
+Crontray follows **Spec → Plan → Contract** development with contract-driven TDD:
+
+- `spec.md` — requirements (`REQ-…`), business rules, edge cases.
+- `plan.md` — design decisions, ordered tasks with checklists, assumptions awaiting review.
+- `contract.md` — Given/When/Then acceptance scenarios (`CT-…`) written to the GWT design principles; every scenario is bound to a test named after it.
+
+Start with:
+
+- [`docs/spec/project/constitution.md`](docs/spec/project/constitution.md) — non-negotiable principles (including the truthfulness rules)
+- [`docs/spec/project/architecture.md`](docs/spec/project/architecture.md) — modules, boundaries, concurrency, budgets
+- [`docs/spec/project/conventions.md`](docs/spec/project/conventions.md) — Rust conventions and the GWT contract principles (§17)
+- [`docs/spec/project/platform-analysis.md`](docs/spec/project/platform-analysis.md) — native scheduler APIs and what is observable
+- [`docs/spec/project/threat-model.md`](docs/spec/project/threat-model.md)
+- [`docs/adr/`](docs/adr/) — architecture decisions
+
+Installation, build, permission, and troubleshooting guides are delivered by Feature 15.
+
+## Security
+
+See [`SECURITY.md`](SECURITY.md).

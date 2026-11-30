@@ -1,0 +1,60 @@
+# Threat Model
+
+Scope: the Crontray desktop application on Linux and Windows, as
+specified through Feature 15. Crontray has no network access and no
+administrative operations in its first release.
+
+## Assets
+
+* Confidentiality of scheduled command lines, arguments, and environment
+  values (they often contain tokens, passwords, connection strings, hostnames).
+* Confidentiality of process output and log lines visible through journals and
+  event logs.
+* Integrity of the user's scheduled tasks (Crontray must never alter them).
+* Integrity and truthfulness of the execution history Crontray records.
+* The user's account privileges (Crontray must never be a path to
+  elevation).
+
+## Trust boundaries
+
+1. Crontray process ↔ native scheduler definitions (files, D-Bus, COM) — all untrusted input.
+2. Crontray process ↔ evidence sources (journal, event log) —
+   untrusted text, possibly attacker-influenced (any local user can write to
+   the journal via `logger`).
+3. Crontray process ↔ its own data directory (SQLite, settings, logs).
+4. Crontray process ↔ the desktop session (D-Bus session bus, tray host,
+   notification server).
+5. Source repository and CI ↔ contributors and third-party crates/actions.
+
+## Threats and mitigations
+
+| Threat | Mitigation | Requirement |
+| --- | --- | --- |
+| Crontray displays or stores secrets embedded in commands | `SensitiveText` redaction by default; reveal on explicit action only; commands never persisted; fingerprints only | REQ-SCH-008, REQ-PER-004, REQ-PRM-006 |
+| Environment values leak (crontab `VAR=value`, unit `Environment=`, task XML) | Store names only, values never read into long-lived state | REQ-SCH-009, REQ-PRM-006 |
+| Application logs leak commands or output | Fixed-string messages, field allow-list, hygiene test | REQ-FND-006 |
+| Forged log line (`logger "(root) CMD (backup)"`) fakes a cron execution | Accept cron evidence only from entries whose trusted journal fields identify the cron daemon (`_COMM`, `_EXE`, `_UID=0`, `_SYSTEMD_UNIT=cron.service`/`crond.service`), never by message text alone | REQ-LXE-003 |
+| Forged notification spam via crafted evidence | Notification policy dedupe + rate limits | REQ-NTF-004 |
+| Hostile crontab/unit content exhausts memory or crashes parser | Size limits per file, line length limits, no recursion, fuzzed parsers, parse failures isolated per file | REQ-CRN-010 |
+| Symlink in a watched directory points to a sensitive file | Do not follow symlinks outside the scheduler's directories; never display content of non-scheduler files | REQ-CRN-011 |
+| Crontray executes a scheduled command | No code path spawns commands from task data; only fixed allow-listed binaries with fixed arguments (`crontab -l`) via absolute paths, no shell | REQ-PRM-001, REQ-PRM-002 |
+| Silent privilege elevation | No setuid, no polkit actions, no `sudo`/`pkexec`/UAC in v1; restrictions explained instead | REQ-PRM-003 |
+| Another local user reads Crontray's database or logs | Owner-only directories and files, checked at startup | REQ-FND-004 |
+| SQL injection via task names | Bound parameters only | REQ-PER-006 |
+| Tray menu or notification text injection (markup) | Escape or plain-text all external strings rendered in tray, notifications, and GTK labels | REQ-TRY-009, REQ-NTF-007 |
+| Misleading monitoring hides a real failure | Truthfulness rules; degraded monitoring always visible | Constitution §4 |
+| Vulnerable or malicious dependency | `cargo deny` advisories/licenses/sources, lockfile committed, minimal dependency set | REQ-REL-005 |
+
+## Residual risks (accepted)
+
+* Malware running as the same OS user can read everything Crontray can read
+  and can tamper with its database; Crontray cannot defend a compromised
+  account.
+* Definition fingerprints (SHA-256) of low-entropy commands could be
+  brute-forced by someone who can read the database; the same person can
+  normally read the definitions themselves.
+* Evidence from syslog-style sources is only as trustworthy as the source's
+  own metadata; on systems without journald trusted fields, cron evidence is
+  not accepted (reported as unavailable).
+* If the user reveals a command in the UI, it is on screen and may be
+  captured by screenshots.

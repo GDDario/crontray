@@ -97,7 +97,7 @@ Name things after what they do: `CrontabParser`, `JournalEvidenceSource`.
 
 * Tokio is used for I/O-bound work only. CPU-light pure functions stay
   synchronous.
-* Blocking calls (SQLite, file reads, COM) run in `spawn_blocking` or on a
+* Blocking calls (history file I/O, file reads, COM) run in `spawn_blocking` or on a
   dedicated thread; never on the GTK main thread and never directly inside an
   async task.
 * Every spawned task has an owner that can cancel it (`CancellationToken` /
@@ -181,9 +181,11 @@ Before adding a crate, the feature plan MUST state:
 * Environment assignments found in crontabs, unit files, or task XML
   are recorded as names only, and only when needed to explain behavior
   (`CRON_TZ`, `SHELL`, `PATH`). Values are never stored.
-* SQLite stores task identity, names, schedules, and a SHA-256 fingerprint of
-  each definition — not command lines, arguments, or output.
-* SQL values are always bound parameters.
+* The history log stores task identity, names, schedules, and a SHA-256
+  fingerprint of each definition — not command lines, arguments, or output.
+* History log values are always written through `history::format::encode`,
+  which escapes them so no value can break a line or forge a field.
+  Hand-built history lines are forbidden.
 
 ---
 
@@ -335,7 +337,7 @@ Feature: <feature name>
   tagged `@manual` or `@integration` in the contract, and run by a dedicated CI
   job or by hand.
 * System access goes through ports; tests use `MockProvider`, fake stores
-  (in-memory SQLite is real SQLite and preferred over fakes), `FixedClock`,
+  (a real history log in a temp directory is preferred over fakes), `FixedClock`,
   and `SequentialIdGenerator`.
 * Parsers are tested from fixture files in `tests/fixtures/`.
 * Property tests (`proptest`) are used for parsers and the reducer.

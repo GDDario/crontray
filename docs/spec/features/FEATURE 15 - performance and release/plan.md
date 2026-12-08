@@ -5,7 +5,7 @@ All project documents; Features 1–15.
 
 ## Architecture impact
 ```text
-benches/                          # Criterion: discovery, reducer, store queries, filters
+benches/                          # Criterion: discovery, reducer, history restore and queries, filters
 tools/perf/                       # synthetic scheduler (MockProvider-based, feature "mock-provider") + measurement script
 fuzz/                             # cargo-fuzz targets per parser
 packaging/linux/{deb,rpm}/        # cargo-deb / cargo-generate-rpm metadata, desktop file, icons

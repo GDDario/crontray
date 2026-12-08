@@ -67,7 +67,7 @@ Feature: Execution history and logs
     And the journal holds 12 lines for run "inv-9"
     When the user opens the log lines of that execution
     Then the 12 lines are shown oldest first with local timestamps
-    And none of the lines are written to Crontray's database or diagnostic log
+    And none of the lines are written to Crontray's history log or diagnostic log
 
   @CT-HIS-09 @req:REQ-HIS-007 @unit
   Scenario: Long logs are capped and labelled
@@ -106,8 +106,8 @@ Feature: Execution history and logs
     And the 12:00Z execution of "backup" is listed and marked as not saved
 
   @CT-HIS-13 @req:REQ-HIS-011 @integration
-  Scenario: History pages appear quickly on large stores
-    Given 200 000 stored executions
+  Scenario: History pages appear quickly on a full history
+    Given 20 000 stored executions
     When the user scrolls to the 50th page
     Then the page appears within 200 milliseconds
     And the interface remained responsive while loading

@@ -32,7 +32,7 @@ None new.
 
 ## Testing strategy
 - Unit: validation ranges, view model, autostart file content.
-- Contract: apply_settings end-to-end (engine interval change, retention preview + prune, pause persistence) with temp dirs and real SQLite.
+- Contract: apply_settings end-to-end (engine interval change, retention preview + prune, pause persistence) with temp dirs and a real history log.
 - Manual: XFCE "Session and Startup" shows the entry; login starts Crontray in the tray.
 
 ## Security and performance constraints

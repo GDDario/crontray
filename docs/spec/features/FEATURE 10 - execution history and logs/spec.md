@@ -12,7 +12,7 @@ Users browse past executions, filter them by date, task, scheduler, and result, 
 - As a user, I want to see Crontray's own diagnostic log when something about Crontray itself is wrong.
 
 ## Scope and exclusions
-History page, execution detail, scheduler log viewer, Crontray diagnostic log viewer, task change and gap display. Retention values are edited in Feature 13 and enforced by Feature 8. No export, no editing or deleting individual records [ASSUMPTION].
+History page, execution detail, scheduler log viewer, Crontray diagnostic log viewer, task change and gap display. Retention values are edited in Feature 13 and enforced by Feature 8's compaction. No export, no editing or deleting individual records [ASSUMPTION].
 
 ## Requirements
 1. REQ-HIS-001: The history page MUST list stored executions newest first, loading pages of 50 as the user scrolls, with time (local), task name, scheduler, account, duration, result, and exit status.
@@ -25,7 +25,7 @@ History page, execution detail, scheduler log viewer, Crontray diagnostic log vi
 8. REQ-HIS-008: When log lines cannot be fetched, the viewer MUST state why: source not readable (with permission hint), entries no longer retained by the system, or not supported for this scheduler.
 9. REQ-HIS-009: The Logs page MUST show recent scheduler log lines across all monitored tasks (last 1 000 lines from the trusted evidence sources) filterable by task, and a separate Crontray diagnostics view of the application's own log file.
 10. REQ-HIS-010: When history is unavailable or not being saved, the history page MUST say so with the reason, and MUST still list executions observed live during this session, marked as not saved.
-11. REQ-HIS-011: Loading any history page MUST NOT block the interface; a page MUST appear within 200 milliseconds on 200 000 stored executions.
+11. REQ-HIS-011: Loading any history page MUST NOT block the interface; a page MUST appear within 200 milliseconds on 20 000 stored executions.
 
 ## Business rules
 - **Log lines are never persisted (owner: `LogReader`).** They are read from the source for the request and discarded when the viewer closes.

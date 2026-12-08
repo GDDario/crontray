@@ -17,7 +17,8 @@ Platform facts that shape this architecture are in
 ## 2. Overview
 
 Crontray is a single Rust binary that observes native OS schedulers, normalizes
-what they report into one domain model, persists execution history, and
+what they report into one domain model, records execution history in a
+plain-text log file, and
 presents it through a system tray icon and a small window.
 
 It is organized as a ports-and-adapters (hexagonal) design with a layered
@@ -32,7 +33,7 @@ presentation on top:
                                  │ commands ↓   snapshots ↑
 ┌─────────────────────────── Application ──────────────────────────────┐
 │  app/ (composition root, use cases, AppState store, settings)        │
-│  monitor/ (engine: event intake → reducer → persistence → publish)   │
+│  monitor/ (engine: event intake → reducer → history log → publish)   │
 └────────────────────────────────┬─────────────────────────────────────┘
                                  │ depends on ports (traits)
 ┌───────────────────────────── Domain ─────────────────────────────────┐
@@ -42,7 +43,7 @@ presentation on top:
                                  │ implement ports
 ┌──────────────────────────── Adapters ────────────────────────────────┐
 │ scheduler/linux/*  scheduler/windows/*                               │
-│ database/sqlite.rs   notifications/*   platform file/IPC services    │
+│ history/ (log file)  notifications/*   platform file/IPC services    │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -98,10 +99,12 @@ src/
 │   ├── events.rs           # SchedulerEvent (normalized observations)
 │   ├── reducer.rs          # pure: (MonitorState, SchedulerEvent) → (MonitorState, Effects)
 │   └── status.rs           # pure: task status + OverallStatus aggregation
-├── database/
-│   ├── mod.rs              # ExecutionStore / TaskSnapshotStore ports' impl entry
-│   ├── sqlite.rs           # rusqlite implementation
-│   └── migrations/         # versioned SQL migrations
+├── history/
+│   ├── mod.rs              # ExecutionStore port impl entry (history.log)
+│   ├── format.rs           # pure: record ⇄ line encoding, header version
+│   ├── writer.rs           # single owner task: append, pending queue
+│   ├── index.rs            # in-memory history restored from the file
+│   └── compaction.rs       # retention + atomic rewrite
 └── notifications/
     ├── mod.rs              # NotificationPolicy (pure: dedupe, rate limit, prefs)
     ├── linux.rs            # org.freedesktop.Notifications via zbus
@@ -134,7 +137,7 @@ Traits defined in the domain and implemented by adapters:
 | --- | --- | --- |
 | `SchedulerProvider` | Discover tasks, report capabilities, stream observations | cron, anacron, systemd, Task Scheduler, mock |
 | `EvidenceSource` | Execution evidence that is not the scheduler itself (journal, event log) | journald, Windows event log |
-| `ExecutionStore` | Persist and query executions and task snapshots | SQLite |
+| `ExecutionStore` | Record and query executions and task snapshots | history log file |
 | `Notifier` | Show a desktop notification | freedesktop, WinRT toast, UserNotifications |
 | `Clock` | Current UTC time | system clock, fixed clock in tests |
 | `IdGenerator` | UUIDv7 for new executions | `uuid` v7, sequential in tests |
@@ -149,7 +152,7 @@ Traits defined in the domain and implemented by adapters:
   (`RefreshAll`, `LoadDashboard`, `QueryHistory`, `AcknowledgeFailure`,
   `ApplySettings`, `PruneHistory`).
 * The monitor engine runs on the async runtime, merges provider streams,
-  feeds the reducer, executes its effects (persist, notify, publish), and
+  feeds the reducer, executes its effects (record, notify, publish), and
   publishes `AppState` snapshots.
 
 ### 4.4 Presentation
@@ -179,19 +182,19 @@ Allowed:
 ui/gtk views     → ui view models
 tray binding     → tray menu model
 ui, tray         → app (commands, state)
-app              → monitor, scheduler (ports + models), database (port), notifications (port)
+app              → monitor, scheduler (ports + models), history (port), notifications (port)
 monitor          → scheduler (models, ports)
 adapters         → scheduler (models, ports)
-database         → scheduler (models)
+history          → scheduler (models)
 ```
 
 Forbidden:
 
 ```text
-scheduler/models, monitor/reducer, monitor/status → any adapter, database, ui, tray, tokio, zbus, gtk
-ui, tray         → adapters, database
-adapters         → ui, tray, app, monitor/engine, database
-database         → ui, tray, adapters
+scheduler/models, monitor/reducer, monitor/status → any adapter, history, ui, tray, tokio, zbus, gtk
+ui, tray         → adapters, history
+adapters         → ui, tray, app, monitor/engine, history
+history          → ui, tray, adapters
 any module       → platform modules of another OS
 ```
 
@@ -205,9 +208,9 @@ crate MAY be split into a workspace (ADR required).
 
 ```text
 Main thread:      GTK main loop (Linux UI) — never blocks
-Runtime threads:  Tokio multi-thread runtime (2 workers max) — engine, D-Bus, journal, DB
+Runtime threads:  Tokio multi-thread runtime (2 workers max) — engine, D-Bus, journal, history writer
 Tray:             SNI service on the runtime (zbus), menu actions → AppCommand channel
-Blocking pool:    spawn_blocking for SQLite, file reads, COM calls (Windows: dedicated STA thread)
+Blocking pool:    spawn_blocking for history file I/O, file reads, COM calls (Windows: dedicated STA thread)
 ```
 
 * UI → application: `AppCommand` over a bounded `tokio::sync::mpsc` channel.
@@ -230,7 +233,7 @@ native source ──observe──► adapter ──SchedulerEvent──► engin
                        ┌──────────────────┬───────────────┼────────────────┐
                        ▼                  ▼               ▼                ▼
                  ExecutionStore      NotificationPolicy  AppState publish  tracing
-                 (SQLite)            → Notifier          → tray + ui
+                 (history.log)       → Notifier          → tray + ui
 ```
 
 The reducer is deterministic: the same event sequence always yields the same
@@ -266,11 +269,12 @@ real scheduler.
 
 | What | Linux | Windows |
 | --- | --- | --- |
-| Database | `$XDG_DATA_HOME/crontray/crontray.sqlite3` | `%LOCALAPPDATA%\Crontray\crontray.sqlite3` |
+| Execution history | `$XDG_STATE_HOME/crontray/history.log` | `%LOCALAPPDATA%\Crontray\history.log` |
 | Settings | `$XDG_CONFIG_HOME/crontray/settings.toml` | `%APPDATA%\Crontray\settings.toml` |
-| Application logs | `$XDG_STATE_HOME/crontray/logs/` | `%LOCALAPPDATA%\Crontray\logs\` |
+| Diagnostic log | `$XDG_STATE_HOME/crontray/logs/crontray.log` (rotated) | `%LOCALAPPDATA%\Crontray\logs\crontray.log` (rotated) |
 
-Directories are created owner-only (0700 / owner ACL). See ADR 0002.
+There is no database. Directories are created owner-only (0700 / owner ACL),
+files 0600. See ADR 0002.
 
 ---
 
@@ -304,7 +308,7 @@ Each component has one primary responsibility:
 Adapter    → read one native source truthfully
 Reducer    → decide state from evidence, deterministically
 Engine     → move events and effects between ports
-Store      → persist and query history
+Store      → append, restore, compact, and query the history log
 ViewModel  → turn state into display state and input into commands
 View       → render and forward input
 ```

@@ -133,7 +133,7 @@ Domain code MUST NOT depend directly on:
 
 * GTK or any other UI toolkit;
 * D-Bus, COM, Objective-C runtimes, or other IPC/OS APIs;
-* SQLite or any storage engine;
+* the history log format or any storage mechanism;
 * the async runtime;
 * the file system.
 
@@ -162,13 +162,21 @@ Validation MUST NOT be duplicated across layers without a concrete reason.
 
 ---
 
-## 7. Data Integrity
+## 7. Stored History and Settings
 
-Database constraints MUST be used where they give an additional guarantee.
+Crontray stores no database. What it keeps on disk is limited to its own
+history log (`history.log`), its settings (`settings.toml`), and its
+diagnostic log (`crontray.log`). It never writes to scheduler definitions.
 
-Schema changes MUST be performed through versioned migrations. Destructive
-migrations MUST state their rollback and data-migration strategy. Crontray MUST
-NOT silently reset user data.
+The history log format MUST be versioned in its header line. A format change
+MUST bump the version and keep a reader for every earlier version.
+
+Crontray MUST NOT silently reset or truncate the history log or settings. A
+file it cannot understand is left untouched and reported; unreadable lines are
+skipped and counted, never guessed.
+
+Rewriting the history log (compaction) MUST be atomic: an interruption leaves
+either the old or the new complete file.
 
 ---
 

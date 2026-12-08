@@ -39,7 +39,7 @@ What can actually be observed on each platform, and what needs extra permissions
 | 1 | Linux tray interface | `FEATURE 5 - linux tray interface` |
 | 2 | Execution monitoring engine | `FEATURE 6 - execution monitoring engine` |
 | 2 | Linux execution evidence | `FEATURE 7 - linux execution evidence` |
-| 2 | SQLite persistence | `FEATURE 8 - sqlite persistence` |
+| 2 | Execution history log | `FEATURE 8 - execution history log` |
 | 2 | Dashboard and task views | `FEATURE 9 - dashboard and task views` |
 | 3 | Execution history and logs | `FEATURE 10 - execution history and logs` |
 | 3 | Desktop notifications | `FEATURE 11 - desktop notifications` |
@@ -47,6 +47,20 @@ What can actually be observed on each platform, and what needs extra permissions
 | 3 | Settings and about | `FEATURE 13 - settings and about` |
 | 4 | Windows Task Scheduler support | `FEATURE 14 - windows task scheduler support` |
 | 5 | Performance and release | `FEATURE 15 - performance and release` |
+
+## Where Crontray keeps its data
+
+Crontray uses no database. On Linux:
+
+| File | Purpose |
+| --- | --- |
+| `~/.local/state/crontray/history.log` | Execution history: plain text, one record per line, kept for the configured retention |
+| `~/.config/crontray/settings.toml` | Settings |
+| `~/.local/state/crontray/logs/crontray.log` | Crontray's own diagnostic log (rotated) |
+
+On Windows the same files are under `%LOCALAPPDATA%\Crontray\` (settings under
+`%APPDATA%\Crontray\`). Command lines, environment values, and process output
+are never written to any of these files.
 
 ## How this project is built
 

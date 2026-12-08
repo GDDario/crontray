@@ -64,7 +64,7 @@ Feature: Performance and release
     When the package is removed
     Then the application files are gone
     And no autostart entry was ever created by the package
-    And the user's history database and settings still exist
+    And the user's history log and settings still exist
 
   @CT-REL-08 @req:REQ-REL-007 @unit
   Scenario: Required documentation exists

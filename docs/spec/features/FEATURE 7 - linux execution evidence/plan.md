@@ -13,7 +13,7 @@ src/scheduler/linux/attribution.rs    # pure: cron observation + discovered task
 src/scheduler/linux/host_activity.rs  # logind PrepareForSleep + boot_id → HostActivity events
 src/scheduler/linux/distro.rs         # os-release → distribution family → journal group hint
 ```
-`JournalEvidenceSource` implements `EvidenceSource`; `SystemdRunObserver` is part of `SystemdTimerProvider.start_monitoring`. Cursor persistence through a `CursorStore` port (in-memory until Feature 8 provides SQLite).
+`JournalEvidenceSource` implements `EvidenceSource`; `SystemdRunObserver` is part of `SystemdTimerProvider.start_monitoring`. Cursor persistence through `ExecutionStore::save_position` (in-memory until Feature 8 writes `position` records to the history log).
 
 ## Data model changes
 - `EvidenceRef::{JournalCursor(String), SystemdInvocation(String)}`

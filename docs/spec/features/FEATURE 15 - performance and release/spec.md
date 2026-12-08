@@ -15,11 +15,11 @@ Performance measurement and budgets, soak and fuzz testing, release packaging an
 ## Requirements
 1. REQ-REL-001: A repeatable measurement MUST verify every budget in `architecture.md` §11 on the reference Linux machine with 500 synthetic tasks and 30 days of history, and the release MUST NOT ship when a budget is exceeded.
 2. REQ-REL-002: A 24-hour soak run with continuous synthetic task activity MUST show no resident-memory growth beyond 10 % after the first hour and no crash.
-3. REQ-REL-003: Every parser of untrusted input (crontab, anacrontab, journal fields, systemd properties, event XML) MUST have a fuzz target that runs for at least 10 minutes per release without a crash or a time-out.
+3. REQ-REL-003: Every parser of untrusted input (crontab, anacrontab, journal fields, systemd properties, event XML, history log lines) MUST have a fuzz target that runs for at least 10 minutes per release without a crash or a time-out.
 4. REQ-REL-004: Release packages MUST be: Linux `.deb` and `.rpm` for x86_64 and aarch64, plus a portable tarball; Windows `.msi` for x86_64 that installs per-user without administrator rights and registers the notification identity.
 5. REQ-REL-005: The release pipeline MUST fail on known vulnerabilities, disallowed licenses, or unknown sources in dependencies, and MUST publish checksums and a software bill of materials for every artifact.
 6. REQ-REL-006: Each package MUST install the application icon, a desktop entry or start-menu entry, and no autostart entry unless the user enables it; uninstalling MUST remove installed files but MUST leave the user's history and settings unless the user removes them [ASSUMPTION].
-7. REQ-REL-007: Documentation MUST include: README, installation per OS, build instructions per OS, architecture overview, supported schedulers and capability matrix, permission requirements and how to grant them, troubleshooting (no tray icon, cron results unavailable, Windows history disabled, database issues), and a development guide describing the spec/plan/contract workflow.
+7. REQ-REL-007: Documentation MUST include: README, installation per OS, build instructions per OS, architecture overview, supported schedulers and capability matrix, permission requirements and how to grant them, troubleshooting (no tray icon, cron results unavailable, Windows history disabled, history log not readable), and a development guide describing the spec/plan/contract workflow.
 8. REQ-REL-008: Every operating-system limitation recorded in `platform-analysis.md` MUST appear in the user documentation in plain words.
 9. REQ-REL-009: The version shown in About MUST equal the release tag, and the build target and commit MUST be embedded.
 10. REQ-REL-010: The project license MUST be declared in the repository and in every package [ASSUMPTION: MIT OR Apache-2.0].
@@ -29,7 +29,7 @@ Performance measurement and budgets, soak and fuzz testing, release packaging an
 
 ## Edge cases
 - Distribution without journal group concept → troubleshooting explains journal access per distribution family.
-- Upgrade from a previous version with an older database schema → migrated (Feature 8), never reset.
+- Upgrade from a previous version with an older history log format → read by the older-format reader (constitution §7), never reset.
 
 ## Traceability
 | Requirement | Scenarios |

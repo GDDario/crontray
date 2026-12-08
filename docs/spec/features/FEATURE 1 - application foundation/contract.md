@@ -37,17 +37,17 @@ Feature: Application foundation
 
   @CT-FND-05 @req:REQ-FND-004 @unit
   Scenario: Over-broad permissions on owned directories are tightened
-    Given the data directory exists, is owned by the current user, and is readable by everyone
+    Given the state directory exists, is owned by the current user, and is readable by everyone
     When Crontray starts
-    Then the data directory is accessible only by the current user
-    And a "permissions were too broad" warning naming the data directory is recorded
+    Then the state directory is accessible only by the current user
+    And a "permissions were too broad" warning naming the state directory is recorded
 
   @CT-FND-06 @req:REQ-FND-004 @unit
   Scenario: Directories owned by someone else are not changed
-    Given the data directory exists, is owned by another user, and is readable by everyone
+    Given the state directory exists, is owned by another user, and is readable by everyone
     When Crontray starts
-    Then the data directory's owner and permissions are unchanged
-    And a "permissions could not be repaired" warning naming the data directory is recorded
+    Then the state directory's owner and permissions are unchanged
+    And a "permissions could not be repaired" warning naming the state directory is recorded
     And startup continues
 
   @CT-FND-07 @req:REQ-FND-005 @unit

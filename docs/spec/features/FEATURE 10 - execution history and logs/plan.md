@@ -38,9 +38,9 @@ None new.
 
 ## Testing strategy
 - Unit: `explain` tables; history row merging; view models.
-- Contract: query_history with real SQLite; `read_logs` with `FakeJournalSource`.
+- Contract: query_history with a real history log in a temp directory; `read_logs` with `FakeJournalSource`.
 - Integration (`#[ignore]`): log lines for a real `systemd-run --user` run.
-- Performance: page time with 200 000 rows (shares Feature 8 fixture).
+- Performance: page time with 20 000 executions (shares Feature 8 fixture).
 
 ## Security and performance constraints
 - Log text is displayed with `set_text` only; it is not passed to logging, storage, or clipboard automation.
@@ -51,7 +51,7 @@ None new.
 
 ### Task 1: History query with gaps and changes
 **What to build:** `query_history` merging executions, gaps, and changes; filters; keyset pagination.
-**Files likely affected:** `src/app/use_cases/query_history.rs`, `src/database/sqlite.rs`
+**Files likely affected:** `src/app/use_cases/query_history.rs`, `src/history/index.rs`
 **Contract scenarios:** CT-HIS-01, CT-HIS-02, CT-HIS-03, CT-HIS-04, CT-HIS-05, CT-HIS-13
 **Dependencies:** Feature 8
 - [ ] Write failing tests

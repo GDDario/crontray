@@ -72,7 +72,7 @@ Rules:
 
 ## Required context
 ## Architecture impact           (modules touched; "No architectural changes." if none)
-## Data model changes            (domain types, schema + migration number)
+## Data model changes            (domain types, history log record/format version changes)
 ## Interfaces                    (traits, fns, AppCommands, error variants)
 ## Platform sources and permissions
 ## Dependencies                  (each with conventions §11 justification, or "None")

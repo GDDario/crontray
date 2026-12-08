@@ -25,9 +25,9 @@ Feature: Dashboard and task views
 
   @CT-DSH-02 @req:REQ-DSH-002 @contract
   Scenario: Period counts are unavailable when history is unavailable
-    Given history storage is unavailable because the database is damaged
+    Given history is unavailable because the history log was created by a newer version
     When the dashboard is shown
-    Then the successful, failed, and unverified counts are shown as unavailable with reason "database damaged"
+    Then the successful, failed, and unverified counts are shown as unavailable with reason "created by a newer version"
     And they are not shown as 0
 
   @CT-DSH-03 @req:REQ-DSH-003 @unit

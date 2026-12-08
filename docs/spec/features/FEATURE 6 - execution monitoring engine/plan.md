@@ -22,7 +22,7 @@ Effects are applied by the engine through ports: `ExecutionStore` (Feature 8; an
 - `TaskChange { task_id, at, change: Added|Removed|Changed(BTreeSet<ChangedAspect>) }`
 - `Acknowledgement { execution_id, at }`
 - `ObservationCoverage { triggered, running, completed, exit_status, confirmed_success: Support }`
-- `Effect::{PersistExecution, PersistTaskChange, PersistGap, PersistAck, NotifyCandidate(Candidate), ScheduleCheck(at, TaskId), Publish}`
+- `Effect::{RecordExecution, RecordTaskChange, RecordGap, RecordAck, NotifyCandidate(Candidate), ScheduleCheck(at, TaskId), Publish}`
 
 ## Interfaces
 ```rust
@@ -46,7 +46,7 @@ None new.
 
 ## Security and performance constraints
 - Reducer handles 10 000 observations/s on the reference machine (benchmark, not a gate).
-- Recent concluded executions in memory capped at 50 per task; older ones only in the store.
+- The engine state keeps the latest 50 concluded executions per task; the full retained history is held by the history log's in-memory index (Feature 8).
 
 ## Tasks
 

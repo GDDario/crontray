@@ -31,7 +31,7 @@ Single instance: on Linux, the process owns the D-Bus session name `io.github.gd
 ## Data model changes
 - `AppWarning { kind: AppWarningKind, subject: WarningSubject }` where `AppWarningKind ∈ {PermissionsTooBroad, PermissionsNotRepairable, SettingsUnreadable, SettingsInvalid, LogDirUnwritable, InvalidLogLevelOverride}`.
 - `Settings { log_level: LogLevel, ..defaults }` + `extra: toml::Table` for unknown keys.
-- No database (Feature 8).
+- No history log writer (Feature 8). There is no database in any feature.
 
 ## Interfaces
 - `app::run(args: Args) -> Result<ExitCode, StartupError>`

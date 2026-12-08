@@ -22,8 +22,8 @@ advisory is published with credit unless you prefer to remain anonymous.
 - It runs as your normal user and never asks for or acquires elevated
   privileges. When something is hidden by permissions, it tells you what and
   why instead.
-- Command lines are hidden by default and never stored in its database;
+- Command lines are hidden by default and never written to its history log;
   environment variable values are never read into its state or stored.
-- Its own data (database, settings, logs) is kept in owner-only directories.
+- Its own data (history log, settings, diagnostic log) is kept in owner-only directories.
 
 Details: `docs/spec/project/threat-model.md` and ADR 0005.

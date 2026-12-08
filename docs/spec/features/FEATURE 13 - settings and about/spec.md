@@ -15,14 +15,14 @@ Users adjust how long history is kept, which notifications they receive, how oft
 The Settings page, its validation and persistence, pause/resume control in the tray menu, start-at-login on Linux, and the About page extensions. Windows start-at-login is Feature 14. No themes or language choice (English only, backlog DEF-04).
 
 ## Requirements
-1. REQ-SET-001: Settings MUST include: history retention in days (1–3 650, default 90), maximum stored executions (1 000–2 000 000, default 200 000), the four notification types, muted tasks, own-crontab check interval in seconds (30–600, default 60), monitoring paused, start at login (default off [ASSUMPTION]), and diagnostic log level.
+1. REQ-SET-001: Settings MUST include: history retention in days (1–3 650, default 90), maximum stored executions (1 000–50 000, default 20 000; the upper limit keeps all history within the memory budget, ADR 0002), the four notification types, muted tasks, own-crontab check interval in seconds (30–600, default 60), monitoring paused, start at login (default off [ASSUMPTION]), and diagnostic log level.
 2. REQ-SET-002: Values outside their range MUST be rejected with a message naming the allowed range, and the previous value MUST stay in effect.
 3. REQ-SET-003: Valid changes MUST take effect immediately without restart and MUST be saved to the settings file atomically; a failed save MUST be reported on the page while the change stays in effect for the session.
 4. REQ-SET-004: Lowering retention MUST state, before confirming, how many stored executions will be removed, and MUST run retention immediately after confirmation.
 5. REQ-SET-005: Pause monitoring and Resume monitoring MUST be available in Settings and as one tray menu entry (above Refresh) whose label reflects the current state; the paused state MUST persist across restarts.
 6. REQ-SET-006: Enabling start at login on Linux MUST create a desktop autostart entry for the current user that starts Crontray hidden in the tray; disabling MUST remove only that entry. Crontray MUST NOT modify system-wide autostart.
 7. REQ-SET-007: Reset to defaults MUST ask for confirmation and then restore every setting to its default, keeping unknown keys in the file.
-8. REQ-SET-008: The About page MUST additionally show the data, settings, and log directory paths and the link to the documentation.
+8. REQ-SET-008: The About page MUST additionally show the history log, settings, and diagnostic log paths and the link to the documentation.
 
 ## Business rules
 - **Single owner (owner: `SettingsStore`, Feature 1)** for load/save; the settings view model only proposes changes and receives validation results.

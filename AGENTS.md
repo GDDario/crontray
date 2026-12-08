@@ -25,7 +25,7 @@ This project follows Spec-Driven Development with contract-driven TDD.
 - Rust (stable, edition 2024)
 - GTK4 (Linux windows), StatusNotifierItem (Linux tray)
 - Tokio, zbus, tracing
-- SQLite (rusqlite, bundled)
+- Plain-text history log file (`history.log`); no database
 - Native Windows APIs for the Windows adapters
 
 ## Commands
@@ -142,11 +142,11 @@ For bug fixes:
   never elevate; never modify tasks. Helper binaries only from the allow-list,
   absolute path, fixed args, no shell.
 - **Sensitive data**: commands/arguments are `SensitiveText` (redacted
-  `Debug`/`Display`); env values never stored; commands never persisted to
-  SQLite; `tracing` messages are fixed literals with allow-listed fields.
+  `Debug`/`Display`); env values never stored; commands never written to
+  the history log; `tracing` messages are fixed literals with allow-listed fields.
 - **Dependency direction** (`architecture.md` §5): domain
   (`scheduler/models.rs`, `monitor/reducer.rs`, `monitor/status.rs`) depends on
-  nothing platform/IO; UI never reaches adapters or the database; adapters never
+  nothing platform/IO; UI never reaches adapters or the history log; adapters never
   reach UI/app. `tests/architecture.rs` enforces it.
 - **Composition root**: only `src/app/mod.rs` constructs concrete adapters.
   Everything else receives ports (traits) by constructor.
@@ -159,7 +159,8 @@ For bug fixes:
   the `Clock` port.
 - **IDs**: `TaskId` deterministic from scheduler identity; `ExecutionId` UUIDv7
   via injected generator.
-- **Schema**: versioned migrations only; never auto-reset user data.
+- **History log**: versioned header, records written only through the
+  encoder, atomic compaction; never auto-reset or truncate it.
 - **Tests** never require root, a real scheduler, a session bus, a display or
   network; real-OS tests are `#[ignore]`.
 

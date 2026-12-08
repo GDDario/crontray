@@ -12,7 +12,7 @@ Crontray turns raw observations from every scheduler and evidence source into a 
 - As a user, I want to pause monitoring and resume it without losing track.
 
 ## Scope and exclusions
-The platform-independent engine: event intake, execution lifecycle, task status derivation, missed-run inference, definition change tracking, observation coverage, pause/resume, acknowledgement, resilience, and publication of state. It does not read any OS source (Features 3, 4, 7, 14, 15), persist (Feature 8 — the engine emits persistence effects), or notify (Feature 11 — the engine emits notification candidates).
+The platform-independent engine: event intake, execution lifecycle, task status derivation, missed-run inference, definition change tracking, observation coverage, pause/resume, acknowledgement, resilience, and publication of state. It does not read any OS source (Features 3, 4, 7, 14, 15), write history (Feature 8 — the engine emits record effects), or notify (Feature 11 — the engine emits notification candidates).
 
 ## Requirements
 1. REQ-MON-001: The engine MUST process observations from all scheduler integrations and evidence sources through one deterministic decision function: the same ordered observations and times MUST always produce the same state and effects.
@@ -33,7 +33,7 @@ The platform-independent engine: event intake, execution lifecycle, task status 
 16. REQ-MON-016: The engine MUST emit notification candidates for: a new failure, an unexpected termination, a missed run, and a scheduler integration becoming unavailable or a scheduler not running — only for observations made live (observed within 5 minutes of occurring [ASSUMPTION]), never for history backfill.
 
 ## Business rules
-- **Decision function (owner: `monitor::reducer`).** Pure; inputs are state, one event, and the current time; outputs are new state and effects (persist, notify-candidate, schedule-timer, publish).
+- **Decision function (owner: `monitor::reducer`).** Pure; inputs are state, one event, and the current time; outputs are new state and effects (record, notify-candidate, schedule-timer, publish).
 - **Coverage gaps (owner: `MonitoringGap`).** A gap records an interval in which evidence for an integration was not being observed (Crontray not running, paused, source unavailable, queue overflow, cursor lost). Missed-run inference never spans a gap.
 - **Computer activity (owner: `HostActivity`).** Boot, suspend, and resume events from the platform; an unknown activity period counts as a gap.
 - **Catch-up schedulers.** Persistent systemd timers, and anacron jobs run missed occurrences later; for them a miss is only inferred if no run happened by the end of the catch-up window (systemd persistent: next boot/activation + grace; anacron: delay + grace after it becomes due).

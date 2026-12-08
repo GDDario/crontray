@@ -29,7 +29,7 @@ Dashboard, All/Running/Failed task views (extending Feature 5's list), task deta
 13. REQ-DSH-013: Task views MUST be sortable by name, scheduler, next run, last run, and status, and every control MUST be operable by keyboard with accessible names; status MUST be shown by text and icon, not color alone.
 
 ## Business rules
-- **Period counts (owner: dashboard use case)** come from the store by `sort_time` within the period; live in-progress executions are not counted as success or failure.
+- **Period counts (owner: dashboard use case)** come from the history index by the execution's latest time (end, else start, else trigger) within the period; live in-progress executions are not counted as success or failure.
 - **Requiring attention (owner: dashboard use case)** counts tasks whose Feature 6 status is failed or attention; running, unverified, and disabled tasks are not counted.
 - **Next scheduled execution** is the earliest known next run among enabled tasks; approximate next runs are marked "approx.".
 - **Frequency classification (owner: `FrequencyClass`)** uses: cron intervals between consecutive matches over a 1-week sample [ASSUMPTION]; systemd calendar expressions via next elapse spacing reported by systemd is not available, so systemd frequency is classified from the expression's fields; interval schedules by their interval.

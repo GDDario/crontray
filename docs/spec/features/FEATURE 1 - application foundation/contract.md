@@ -29,25 +29,26 @@ Feature: Application foundation
 
   @CT-FND-04 @req:REQ-FND-003 @req:REQ-FND-004 @unit
   Scenario: Missing directories are created private to the user
-    Given the data, settings, and log directories do not exist
+    Given the home directory is "/home/ana" and "/home/ana/.crontray" does not exist
     When Crontray starts
-    Then all three directories exist
+    Then "/home/ana/.crontray" and "/home/ana/.crontray/logs" exist
     And each is accessible only by the current user
+    And no directory under "/home/ana/.config", "/home/ana/.local/share", or "/home/ana/.local/state" was created
     And no permission warning is recorded
 
   @CT-FND-05 @req:REQ-FND-004 @unit
   Scenario: Over-broad permissions on owned directories are tightened
-    Given the state directory exists, is owned by the current user, and is readable by everyone
+    Given the Crontray directory exists, is owned by the current user, and is readable by everyone
     When Crontray starts
-    Then the state directory is accessible only by the current user
-    And a "permissions were too broad" warning naming the state directory is recorded
+    Then the Crontray directory is accessible only by the current user
+    And a "permissions were too broad" warning naming the Crontray directory is recorded
 
   @CT-FND-06 @req:REQ-FND-004 @unit
   Scenario: Directories owned by someone else are not changed
-    Given the state directory exists, is owned by another user, and is readable by everyone
+    Given the Crontray directory exists, is owned by another user, and is readable by everyone
     When Crontray starts
-    Then the state directory's owner and permissions are unchanged
-    And a "permissions could not be repaired" warning naming the state directory is recorded
+    Then the Crontray directory's owner and permissions are unchanged
+    And a "permissions could not be repaired" warning naming the Crontray directory is recorded
     And startup continues
 
   @CT-FND-07 @req:REQ-FND-005 @unit

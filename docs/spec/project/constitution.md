@@ -165,8 +165,8 @@ Validation MUST NOT be duplicated across layers without a concrete reason.
 ## 7. Stored History and Settings
 
 Crontray stores no database. What it keeps on disk is limited to its own
-history log (`history.log`), its settings (`settings.toml`), and its
-diagnostic log (`crontray.log`). It never writes to scheduler definitions.
+history log, settings, and diagnostic log, all inside `~/.crontray/`
+(`architecture.md` §10). It never writes to scheduler definitions.
 
 The history log format MUST be versioned in its header line. A format change
 MUST bump the version and keep a reader for every earlier version.

@@ -25,7 +25,7 @@ AppCommand::{PauseMonitoring, ResumeMonitoring, ApplySettings(Settings), ResetSe
 ```
 
 ## Platform sources and permissions
-User's own config directory only.
+The Crontray directory (`~/.crontray`) and, for start at login only, the desktop's autostart directory.
 
 ## Dependencies
 None new.

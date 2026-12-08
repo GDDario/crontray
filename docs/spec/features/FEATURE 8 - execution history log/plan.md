@@ -15,7 +15,7 @@ src/app/use_cases/prune_history.rs
 One writer task owns the file handle; requests arrive over `mpsc` with `oneshot` replies. The restored history lives in `history::index` in memory (bounded by the retention cap), so queries never read the file.
 
 ## Data model changes
-No database. History log format version 1, file `history.log` (path in `architecture.md` §10):
+No database. History log format version 1, file `~/.crontray/history.log` (`architecture.md` §10):
 
 ```text
 # crontray history v1
@@ -59,7 +59,7 @@ pub fn decode(line: &str) -> Result<Record, LineError>;
 ```
 
 ## Platform sources and permissions
-History log in the owner-only state directory (Feature 1), created `0600` (owner-only ACL on Windows).
+History log at `~/.crontray/history.log` in the owner-only Crontray directory (Feature 1), created `0600` (owner-only ACL on Windows).
 
 ## Dependencies
 None. Encoding is a small hand-written escaper (no `serde_json`, no database crate), because the format is fixed, tiny, and must stay human-readable.

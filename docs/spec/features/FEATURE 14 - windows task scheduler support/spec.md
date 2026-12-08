@@ -10,7 +10,7 @@ On Windows, Crontray lists every Task Scheduler task the user may see — includ
 - As a Windows user, I want the same tray, dashboard, history, and notifications as on Linux.
 
 ## Scope and exclusions
-Task discovery and runtime state through the native Task Scheduler interface, execution evidence from the Task Scheduler operational event channel, Windows tray icon and menu, toast notifications, Windows storage locations, start at login, and the Windows UI layer. Enabling task history, running, ending, enabling, or disabling tasks are out of scope.
+Task discovery and runtime state through the native Task Scheduler interface, execution evidence from the Task Scheduler operational event channel, Windows tray icon and menu, toast notifications, Windows storage location (`%USERPROFILE%\.crontray`), start at login, and the Windows UI layer. Enabling task history, running, ending, enabling, or disabling tasks are out of scope.
 
 ## Requirements
 1. REQ-WIN-001: Tasks MUST be discovered through the native Task Scheduler interface by walking all folders from the root, including hidden tasks. Folders or tasks the user may not read MUST be reported as unreadable with reason "permission required" and not silently omitted.

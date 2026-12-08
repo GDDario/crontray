@@ -82,9 +82,9 @@ Feature: Settings and about
 
   @CT-SET-11 @req:REQ-SET-008 @unit
   Scenario: About shows where data is kept
-    Given the state directory is "/home/ana/.local/state/crontray"
+    Given the home directory is "/home/ana"
     When the About page is prepared
-    Then it shows the history log path "/home/ana/.local/state/crontray/history.log" and the settings and diagnostic log paths
+    Then it shows "/home/ana/.crontray/history.log", "/home/ana/.crontray/settings.toml", and "/home/ana/.crontray/logs/crontray.log"
     And it links to the documentation
 ```
 

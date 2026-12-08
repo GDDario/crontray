@@ -24,6 +24,7 @@ advisory is published with credit unless you prefer to remain anonymous.
   why instead.
 - Command lines are hidden by default and never written to its history log;
   environment variable values are never read into its state or stored.
-- Its own data (history log, settings, diagnostic log) is kept in owner-only directories.
+- Its own data (history log, settings, diagnostic log) is kept in the owner-only
+  directory `~/.crontray/`.
 
 Details: `docs/spec/project/threat-model.md` and ADR 0005.

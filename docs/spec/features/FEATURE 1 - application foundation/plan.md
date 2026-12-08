@@ -35,7 +35,7 @@ Single instance: on Linux, the process owns the D-Bus session name `io.github.gd
 
 ## Interfaces
 - `app::run(args: Args) -> Result<ExitCode, StartupError>`
-- `AppPaths::resolve(env: &dyn EnvSource) -> Result<AppPaths, StartupError>`; `AppPaths::ensure_private(&self) -> Vec<AppWarning>`
+- `AppPaths::resolve(env: &dyn EnvSource) -> Result<AppPaths, StartupError>` — `home/.crontray`, home from `$HOME`, else the account database (`getpwuid_r`), on Windows the profile folder; no XDG lookup and no path crate [VERIFY: `std::env::home_dir` behavior on the MSRV]; `AppPaths::ensure_private(&self) -> Vec<AppWarning>`
 - `SettingsStore::load(&self) -> (Settings, Option<AppWarning>)`; `SettingsStore::save(&self, &Settings) -> Result<(), SettingsError>`
 - `trait Clock: Send + Sync { fn now(&self) -> UtcTimestamp; }`
 - `trait IdGenerator: Send + Sync { fn new_execution_id(&self) -> ExecutionId; }` (type lives in Feature 2; here a `Uuid7` newtype placeholder in `core::ids`)
@@ -52,7 +52,6 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 | `thiserror` | Typed errors (conventions §7) |
 | `anyhow` | `main.rs` only |
 | `serde`, `toml` | Settings file (ADR 0002) |
-| `directories` | Platform paths without hand-written per-OS logic |
 | `jiff` | `UtcTimestamp` (ADR 0006) |
 | `uuid` (v7) | Execution ids |
 | `zbus` (linux) | Single instance name on the session bus |

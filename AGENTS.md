@@ -25,7 +25,8 @@ This project follows Spec-Driven Development with contract-driven TDD.
 - Rust (stable, edition 2024)
 - GTK4 (Linux windows), StatusNotifierItem (Linux tray)
 - Tokio, zbus, tracing
-- Plain-text history log file (`history.log`); no database
+- Plain-text history log file (`~/.crontray/history.log`); no database; all
+  Crontray files under `~/.crontray/`, never XDG directories
 - Native Windows APIs for the Windows adapters
 
 ## Commands

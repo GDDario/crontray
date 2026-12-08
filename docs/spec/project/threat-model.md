@@ -21,7 +21,7 @@ administrative operations in its first release.
 2. Crontray process ↔ evidence sources (journal, event log) —
    untrusted text, possibly attacker-influenced (any local user can write to
    the journal via `logger`).
-3. Crontray process ↔ its own data directories (history log, settings, diagnostic log).
+3. Crontray process ↔ its own directory `~/.crontray/` (history log, settings, diagnostic log).
 4. Crontray process ↔ the desktop session (D-Bus session bus, tray host,
    notification server).
 5. Source repository and CI ↔ contributors and third-party crates/actions.

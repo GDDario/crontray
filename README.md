@@ -50,17 +50,17 @@ What can actually be observed on each platform, and what needs extra permissions
 
 ## Where Crontray keeps its data
 
-Crontray uses no database. On Linux:
+Crontray uses no database. Everything is in one owner-only directory in your
+home, `~/.crontray/` (Windows: `%USERPROFILE%\.crontray\`):
 
 | File | Purpose |
 | --- | --- |
-| `~/.local/state/crontray/history.log` | Execution history: plain text, one record per line, kept for the configured retention |
-| `~/.config/crontray/settings.toml` | Settings |
-| `~/.local/state/crontray/logs/crontray.log` | Crontray's own diagnostic log (rotated) |
+| `~/.crontray/history.log` | Execution history: plain text, one record per line, kept for the configured retention |
+| `~/.crontray/settings.toml` | Settings |
+| `~/.crontray/logs/crontray.log` | Crontray's own diagnostic log (rotated) |
 
-On Windows the same files are under `%LOCALAPPDATA%\Crontray\` (settings under
-`%APPDATA%\Crontray\`). Command lines, environment values, and process output
-are never written to any of these files.
+Command lines, environment values, and process output are never written to any
+of these files. To remove all Crontray data, delete `~/.crontray/`.
 
 ## How this project is built
 

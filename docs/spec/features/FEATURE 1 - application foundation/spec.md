@@ -1,7 +1,7 @@
 # SECTION 1: SPEC - Application foundation
 
 ## One-line purpose
-Crontray starts as a single, well-behaved background process with private state, settings, and log directories, safe logging, and the architectural guards every later feature relies on.
+Crontray starts as a single, well-behaved background process with a private Crontray directory (`~/.crontray`), safe logging, and the architectural guards every later feature relies on.
 
 ## Users and use cases
 - As a Crontray user, I want launching Crontray twice to bring up the running instance instead of starting a second monitor, so that I never get duplicate notifications or history.
@@ -16,7 +16,7 @@ This feature establishes architectural capability only: process lifecycle, direc
 ## Requirements
 1. REQ-FND-001: The product MUST build as one library plus one executable from a single project, with the module layout in `architecture.md` §3 limited to modules this feature needs.
 2. REQ-FND-002: Only one instance MUST run per user session. A second launch MUST hand control to the running instance (which brings itself forward when it has a visible surface) and exit with status 0 within 2 seconds.
-3. REQ-FND-003: At startup the application MUST ensure its state (history log), settings, and log directories exist at the platform locations in `architecture.md` §10, creating missing ones.
+3. REQ-FND-003: At startup the application MUST ensure the Crontray directory (`~/.crontray` on Linux, `%USERPROFILE%\.crontray` on Windows) and its `logs` subdirectory exist, creating missing ones. Crontray MUST NOT create or use XDG base directories or `%APPDATA%`/`%LOCALAPPDATA%` for its files.
 4. REQ-FND-004: Crontray's directories MUST be accessible only to the owning user, and files it creates MUST be readable and writable only by that user. When existing permissions are broader and the user owns the path, they MUST be tightened at startup; when they cannot be tightened, startup MUST continue and a permission warning MUST be recorded for display.
 5. REQ-FND-005: The application MUST write structured diagnostic logs to a size-bounded rotating file in the log directory, keeping at most 5 files of 5 MiB each [ASSUMPTION: 5 × 5 MiB], and to standard error when attached to a terminal. The level MUST be configurable through the settings file and overridable by an environment variable.
 6. REQ-FND-006: Diagnostic logs MUST NOT contain command lines, command arguments, environment variable names or values, process output, or journal/event message bodies. Log messages MUST be fixed texts with values in named fields.
@@ -35,8 +35,10 @@ This feature establishes architectural capability only: process lifecycle, direc
 - **Warnings are state, not logs:** permission and settings warnings are kept in application state so the UI (Features 9, 12, 13) can show them; logging them is not enough.
 
 ## Edge cases
-- Home directory or XDG variables unset → fall back to the platform default; if no usable location exists, unrecoverable startup failure (REQ-FND-013).
-- State directory exists but is owned by another user → do not change it; warning recorded; the history log will report unavailability (Feature 8).
+- `$HOME` unset or empty → use the home directory from the user account database; if there is no usable home directory, unrecoverable startup failure (REQ-FND-013).
+- `~/.crontray` exists but is a regular file → not changed; unrecoverable startup failure naming the path (REQ-FND-013).
+- Existing data from another location (for example `~/.local/share/crontray`) → ignored; never moved or deleted.
+- Crontray directory exists but is owned by another user → do not change it; warning recorded; the history log will report unavailability (Feature 8).
 - Settings file is a symbolic link → read through it only if the target is owned by the user; never replace the link with a file [ASSUMPTION].
 - Log directory not writable → logging continues to standard error only, warning recorded.
 - Two launches at the same instant → exactly one instance survives.

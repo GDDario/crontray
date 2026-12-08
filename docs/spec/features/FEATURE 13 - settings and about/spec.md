@@ -22,12 +22,12 @@ The Settings page, its validation and persistence, pause/resume control in the t
 5. REQ-SET-005: Pause monitoring and Resume monitoring MUST be available in Settings and as one tray menu entry (above Refresh) whose label reflects the current state; the paused state MUST persist across restarts.
 6. REQ-SET-006: Enabling start at login on Linux MUST create a desktop autostart entry for the current user that starts Crontray hidden in the tray; disabling MUST remove only that entry. Crontray MUST NOT modify system-wide autostart.
 7. REQ-SET-007: Reset to defaults MUST ask for confirmation and then restore every setting to its default, keeping unknown keys in the file.
-8. REQ-SET-008: The About page MUST additionally show the history log, settings, and diagnostic log paths and the link to the documentation.
+8. REQ-SET-008: The About page MUST additionally show the Crontray directory with the history log, settings, and diagnostic log paths and the link to the documentation.
 
 ## Business rules
 - **Single owner (owner: `SettingsStore`, Feature 1)** for load/save; the settings view model only proposes changes and receives validation results.
 - **Ranges** live once in `Settings::validate`.
-- **Autostart entry** path: `$XDG_CONFIG_HOME/autostart/<application id>.desktop`, `Exec=<absolute path to the running binary> --background`, file mode 0600.
+- **Autostart entry** path: `$XDG_CONFIG_HOME/autostart/<application id>.desktop` (default `~/.config/autostart`). This is the location desktops read autostart entries from (freedesktop Desktop Application Autostart specification), not Crontray data, so it is the one exception to keeping everything in `~/.crontray`; `Exec=<absolute path to the running binary> --background`, file mode 0600.
 
 ## Edge cases
 - Interval set to 30 while own-crontab polling is unavailable → stored, has no effect, page says the source is unavailable.

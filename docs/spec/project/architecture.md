@@ -62,7 +62,7 @@ src/
 │   ├── state.rs            # AppState snapshot + store (watch channel)
 │   ├── events.rs           # AppCommand (UI intents) and AppEvent (notifications to UI)
 │   ├── settings.rs         # Settings model, load/save, defaults
-│   ├── paths.rs            # data/config/log directories, owner-only creation
+│   ├── paths.rs            # Crontray directory (~/.crontray) and logs/, owner-only creation
 │   └── use_cases/          # one file per application operation
 ├── tray/
 │   ├── mod.rs              # TrayController: snapshot → icon + menu; menu → AppCommand
@@ -267,11 +267,22 @@ real scheduler.
 
 ## 10. Storage and Files
 
+All of Crontray's files live in one directory in the user's home: the
+**Crontray directory**. XDG base directories and `%APPDATA%`/`%LOCALAPPDATA%`
+are deliberately not used.
+
 | What | Linux | Windows |
 | --- | --- | --- |
-| Execution history | `$XDG_STATE_HOME/crontray/history.log` | `%LOCALAPPDATA%\Crontray\history.log` |
-| Settings | `$XDG_CONFIG_HOME/crontray/settings.toml` | `%APPDATA%\Crontray\settings.toml` |
-| Diagnostic log | `$XDG_STATE_HOME/crontray/logs/crontray.log` (rotated) | `%LOCALAPPDATA%\Crontray\logs\crontray.log` (rotated) |
+| Crontray directory | `~/.crontray/` | `%USERPROFILE%\.crontray\` |
+| Execution history | `~/.crontray/history.log` | `%USERPROFILE%\.crontray\history.log` |
+| Settings | `~/.crontray/settings.toml` | `%USERPROFILE%\.crontray\settings.toml` |
+| Diagnostic log | `~/.crontray/logs/crontray.log` (rotated) | `%USERPROFILE%\.crontray\logs\crontray.log` (rotated) |
+
+`~` is `$HOME`; when `$HOME` is unset or empty, the home directory from the
+user account database is used. On Windows the home is the user profile folder.
+The only file Crontray writes outside the Crontray directory is the optional
+start-at-login entry, whose location is fixed by the desktop or OS (Feature 13,
+Feature 14).
 
 There is no database. Directories are created owner-only (0700 / owner ACL),
 files 0600. See ADR 0002.

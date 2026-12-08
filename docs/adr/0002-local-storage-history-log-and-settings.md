@@ -16,8 +16,11 @@ retention policy or see why monitoring is degraded).
 ## Decision
 
 - **No database.** No SQLite or other storage engine is used.
-- Execution history is a plain-text, append-only file `history.log` per OS
-  user at the location in `architecture.md` §10. Format: UTF-8, one record per
+- All files live in one directory per OS user, `~/.crontray/`
+  (`%USERPROFILE%\.crontray\` on Windows); XDG base directories and
+  `%APPDATA%` are not used (`architecture.md` §10). One place to find, back
+  up, or delete everything.
+- Execution history is a plain-text, append-only file `~/.crontray/history.log`. Format: UTF-8, one record per
   line (`<UTC timestamp> <record type> key=value …`), starting with the header
   `# crontray history v1`. The format is specified in Feature 8.
 - One writer task owns the file; callers use async methods on the
@@ -31,11 +34,11 @@ retention policy or see why monitoring is degraded).
   in memory and the user is told history is unavailable (Feature 8).
   Unreadable lines are skipped and their number is reported; the file is never
   reset.
-- Crontray's own diagnostic log (`crontray.log`, rotated, Feature 1) is a
-  separate file and never holds history.
-- Settings live in `settings.toml` (serde + `toml`), written atomically
+- Crontray's own diagnostic log (`~/.crontray/logs/crontray.log`, rotated,
+  Feature 1) is a separate file and never holds history.
+- Settings live in `~/.crontray/settings.toml` (serde + `toml`), written atomically
   (write temp file, fsync, rename). Unknown keys are preserved on save.
-- State, config, and log directories are created `0700` (owner-only ACL on
+- `~/.crontray/` and `~/.crontray/logs/` are created `0700` (owner-only ACL on
   Windows); files `0600`. Permissions are checked at startup and repaired
   when owned by the user; otherwise a warning is shown.
 - Timestamps are written as RFC 3339 UTC with microseconds.

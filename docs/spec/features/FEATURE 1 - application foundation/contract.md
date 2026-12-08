@@ -53,10 +53,11 @@ Feature: Application foundation
 
   @CT-FND-07 @req:REQ-FND-005 @unit
   Scenario: Diagnostic logs stay within their size bound
-    Given the log directory already holds 5 full log files of 5 MiB
+    Given the log directory already holds 3 full log files of 5 MiB
     When another 6 MiB of diagnostic events are written
-    Then the log directory holds at most 5 log files
+    Then the log directory holds at most 3 log files
     And no log file exceeds 5 MiB
+    And the log files total at most 15 MiB
 
   @CT-FND-08 @req:REQ-FND-005 @unit
   Scenario Outline: The log level follows the documented precedence

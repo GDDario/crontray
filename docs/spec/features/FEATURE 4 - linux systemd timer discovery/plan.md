@@ -90,12 +90,12 @@ No polling.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm that system services without a `User=` setting are shown as running under "root".
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Reading timer and service properties on the system bus needs no extra permission on Debian/Ubuntu, Fedora, and Arch — Impact: HIGH (if false, systemd monitoring degrades for unprivileged users) [VERIFY in Task 2]
-   Assumption answer: Pending
+   Assumption answer: Accepted (2026-12-07); the fact itself is still to be verified on real systems during implementation.
 2. Assumption: System services without a configured user are shown as running as "root" — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Installed-but-not-loaded timer unit files are listed (as inactive/disabled) — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

@@ -95,12 +95,12 @@ None new.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm the 1 000-line viewer limit and that the Logs menu entry covers both scheduler logs and Crontray diagnostics.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: The "Logs" menu entry opens a page with scheduler log lines (all tasks) and a separate Crontray diagnostics view — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: The log viewer shows at most 1 000 lines per request — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: No history export and no deleting of individual records in this release — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

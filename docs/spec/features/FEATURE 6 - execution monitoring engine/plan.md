@@ -96,14 +96,14 @@ None new.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Review the missed-run rule (REQ-MON-004) and the 5-minute "live" threshold for notifications carefully; they decide what users are alerted about.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Missed runs are inferred only under the strict conditions of REQ-MON-004, with a grace period of 5 minutes plus declared delay/accuracy — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: Observations older than 5 minutes when received count as history and never produce notifications — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Evidence from different sources is merged by run identity, otherwise by task and a 2-second start tolerance — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: A run interrupted by loss of monitoring puts the task in attention until a later run concludes — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

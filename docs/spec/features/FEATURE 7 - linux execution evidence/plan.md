@@ -50,7 +50,7 @@ Field filters for journal reads: `_SYSTEMD_UNIT`, `UNIT`, `USER_UNIT`, `INVOCATI
 ## Dependencies
 | Crate | Why |
 | --- | --- |
-| `systemd` (feature `journal`, links libsystemd) [ASSUMPTION] | Native sd-journal access with cursors and wait; no stable pure-Rust journal reader. Requires `libsystemd-dev` at build time. Parses untrusted data → threat model already covers it |
+| `systemd` (feature `journal`, links libsystemd) | Native sd-journal access with cursors and wait; no stable pure-Rust journal reader. Requires `libsystemd-dev` at build time. Parses untrusted data → threat model already covers it |
 
 ## Testing strategy
 - Unit: `journal_cron` and `journal_systemd` from synthetic field fixtures (Debian and cronie variants; forged-entry fixtures); `attribution`; distro hint table.
@@ -121,12 +121,12 @@ Field filters for journal reads: `_SYSTEMD_UNIT`, `UNIT`, `USER_UNIT`, `INVOCATI
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm the observed-only task behavior and the 7-day first-start backfill; both change what users see on first launch.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Cron runs seen in the journal for accounts whose crontab is unreadable create observed-only tasks — Impact: HIGH (reveals other users' job runs that the journal already exposes to the reader)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: The `systemd` crate (libsystemd) is used for journal access — Impact: MEDIUM (adds a C library build dependency)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: First start backfills 7 days of journal history — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

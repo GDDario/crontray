@@ -23,11 +23,11 @@ Discovery and definition-change detection only. Execution evidence (started, fin
 7. REQ-CRN-007: Schedules MUST follow standard cron semantics: five time fields with lists, ranges, steps, and month/day names; the `@reboot`, `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight`, and `@hourly` forms; and the rule that day-of-month and day-of-week match when either matches if both are restricted.
 8. REQ-CRN-008: A line with an unsupported or invalid schedule MUST still be listed as a task, with schedule kind unknown, next run unavailable, and the reason, rather than dropped. Lines that are not job lines (comments, blank lines, environment assignments) MUST NOT become tasks.
 9. REQ-CRN-009: Next run MUST be computed in the zone cron uses for that entry: the system time zone, or the entry's cron time zone variable where the installed implementation honors it. Next runs crossing a daylight-saving transition MUST be marked approximate. `@reboot` tasks MUST have next run unavailable with reason "not supported".
-10. REQ-CRN-010: A crontab file larger than 1 MiB, or a line longer than 64 KiB, MUST be skipped with a reported reason, and parsing MUST remain bounded in time and memory for any input; a malformed line MUST affect only that line [ASSUMPTION: limits].
+10. REQ-CRN-010: A crontab file larger than 1 MiB, or a line longer than 64 KiB, MUST be skipped with a reported reason, and parsing MUST remain bounded in time and memory for any input; a malformed line MUST affect only that line.
 11. REQ-CRN-011: Symbolic links in cron directories MUST be followed only when the target is a regular file owned by the account that the file's location requires (root for system locations); otherwise the entry is reported as skipped with the reason, and the target's content is never displayed.
 12. REQ-CRN-012: Environment assignments in crontabs MUST be recorded by name only. Standard input text after an unescaped percent sign MUST be treated as part of the hidden command and never shown separately.
 13. REQ-CRN-013: Changes to system crontab, drop-in, periodic, and anacron files MUST be detected by file-system events and reflected as added, removed, or changed tasks within 2 seconds.
-14. REQ-CRN-014: Changes to the user's own crontab MUST be detected by comparing its fingerprint at a fixed interval of 60 seconds [ASSUMPTION], because no event source exists for it; the interval and reason MUST appear in the capability report.
+14. REQ-CRN-014: Changes to the user's own crontab MUST be detected by comparing its fingerprint at a fixed interval of 60 seconds, because no event source exists for it; the interval and reason MUST appear in the capability report.
 15. REQ-CRN-015: When no cron implementation is installed, the cron provider MUST report "not installed". When it is installed but its service is not running, cron tasks MUST be marked as requiring attention with reason "scheduler not running".
 16. REQ-CRN-016: The cron provider's capability report MUST state that execution events are not available from cron definitions and are supplied by an evidence source when available.
 
@@ -35,13 +35,13 @@ Discovery and definition-change detection only. Execution evidence (started, fin
 - **Line grammar (owner: cron schedule parser).** System-format lines have six leading fields (five time + user); user-format lines have five. Environment lines are `NAME=value` with optional quotes and spaces around `=`.
 - **Runner resolution (owner: periodic-directory resolver).** A periodic directory's runner is determined from actual configuration in this order: an anacron table entry that runs it; a system crontab line that runs it (including the Debian guard form "if anacron is absent run directly"); otherwise "no runner found", and its scripts are listed as requiring attention with that reason.
 - **Identity.** `cron:system:<file>#<fingerprint>` / `cron:user:<account>#<fingerprint>` / `anacron:system:<job id>` / `cron:periodic:<dir>/<script>`; repeated identical lines add `~<n>`.
-- **Name.** Derived from the command's program base name (e.g., `logrotate`) plus file context; marked derived [ASSUMPTION]. The program base name is shown even though arguments are hidden.
-- **Commented entries** are not tasks [ASSUMPTION].
+- **Name.** Derived from the command's program base name (e.g., `logrotate`) plus file context; marked derived. The program base name is shown even though arguments are hidden.
+- **Commented entries** are not tasks.
 - **Bounded parsing.** No recursion, no regex backtracking on untrusted input.
 
 ## Edge cases
 - `*/0` step or `60` in the minute field → invalid schedule, listed with reason.
-- `0 0 31 2 *` (never matches) → valid; next run unavailable with reason "never matches" after searching 5 years [ASSUMPTION].
+- `0 0 31 2 *` (never matches) → valid; next run unavailable with reason "never matches" after searching 5 years.
 - `CRON_TZ` honored by cronie only; on Debian cron it is listed as an environment name and ignored for next run computation, with a note.
 - `/etc/cron.d/backup.dpkg-old` → ignored by Debian cron naming rules, reported as ignored.
 - A periodic script named `logrotate.sh` on Debian → skipped by run-parts naming rules, shown disabled with reason.

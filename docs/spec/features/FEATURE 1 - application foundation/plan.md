@@ -57,7 +57,7 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 | `zbus` (linux) | Single instance name on the session bus |
 | dev: `tempfile`, `proptest` | Test isolation, property tests |
 
-`tracing-appender` rotates by time, not size; size bound implemented by a small custom `MakeWriter` [ASSUMPTION: acceptable instead of another crate].
+`tracing-appender` rotates by time, not size; size bound (15 MiB total: 3 files × 5 MiB) implemented by a small custom `MakeWriter` instead of another crate.
 
 ## Testing strategy
 - Unit: paths, permissions (in `tempfile` dirs), settings load/save, level precedence, clock/id fakes.
@@ -122,7 +122,7 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 **Files likely affected:** `src/core/logging.rs`, `src/main.rs`
 **Contract scenarios:** CT-FND-07, CT-FND-08
 **Dependencies:** Tasks 4, 5
-- [ ] Write failing tests (rotation keeps ≤ 5 files ≤ 5 MiB; env override wins; invalid override → warning)
+- [ ] Write failing tests (rotation keeps ≤ 3 files ≤ 5 MiB, ≤ 15 MiB total; env override wins; invalid override → warning)
 - [ ] Implement
 - [ ] Refactor
 
@@ -136,14 +136,14 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 - [ ] Refactor; all gates green
 
 ## Review checkpoint
-Confirm the application id, the per-session single-instance rule, and the log retention numbers before Task 1.
+Application id, per-session single instance, log size bound, and symlinked settings rule confirmed on 2026-11-30.
 
 ## Assumptions to review
 1. Assumption: Application id is `io.github.gddario.Crontray` — Impact: HIGH (appears in D-Bus names, desktop files, and later installers; changing it after release breaks single instance and autostart)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).
 2. Assumption: Single instance is per graphical session, not per user across sessions — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).
 3. Assumption: Logs rotate at 5 files × 5 MiB using a small custom size-based writer — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Changed (2026-11-30): at most 15 MiB in total, as 3 files of at most 5 MiB; custom size-based writer kept.
 4. Assumption: A symlinked settings file is followed only when its target is owned by the user and is never replaced — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).

@@ -130,7 +130,7 @@ Name things after what they do: `CrontabParser`, `JournalEvidenceSource`.
   cell, `0`, or `—` alone.
 * Status is never conveyed by color alone: icon shape and text accompany it.
 * User-facing strings live in one place per screen so they can be localized
-  later (`[ASSUMPTION]` English-only for the first release; see Feature 13).
+  later (English only for the first release; see Feature 13).
 
 ---
 

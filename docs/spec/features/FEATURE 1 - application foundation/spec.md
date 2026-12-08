@@ -18,7 +18,7 @@ This feature establishes architectural capability only: process lifecycle, direc
 2. REQ-FND-002: Only one instance MUST run per user session. A second launch MUST hand control to the running instance (which brings itself forward when it has a visible surface) and exit with status 0 within 2 seconds.
 3. REQ-FND-003: At startup the application MUST ensure the Crontray directory (`~/.crontray` on Linux, `%USERPROFILE%\.crontray` on Windows) and its `logs` subdirectory exist, creating missing ones. Crontray MUST NOT create or use XDG base directories or `%APPDATA%`/`%LOCALAPPDATA%` for its files.
 4. REQ-FND-004: Crontray's directories MUST be accessible only to the owning user, and files it creates MUST be readable and writable only by that user. When existing permissions are broader and the user owns the path, they MUST be tightened at startup; when they cannot be tightened, startup MUST continue and a permission warning MUST be recorded for display.
-5. REQ-FND-005: The application MUST write structured diagnostic logs to a size-bounded rotating file in the log directory, keeping at most 5 files of 5 MiB each [ASSUMPTION: 5 × 5 MiB], and to standard error when attached to a terminal. The level MUST be configurable through the settings file and overridable by an environment variable.
+5. REQ-FND-005: The application MUST write structured diagnostic logs to a size-bounded rotating file in the log directory, using at most 15 MiB in total (3 files of at most 5 MiB each), and to standard error when attached to a terminal. The level MUST be configurable through the settings file and overridable by an environment variable.
 6. REQ-FND-006: Diagnostic logs MUST NOT contain command lines, command arguments, environment variable names or values, process output, or journal/event message bodies. Log messages MUST be fixed texts with values in named fields.
 7. REQ-FND-007: Selecting Exit (or receiving a termination signal) MUST stop all background work and flush the history log within 3 seconds, then end the process with status 0.
 8. REQ-FND-008: The settings file MUST be loaded at startup. A missing file MUST yield defaults without error. An unreadable or invalid file MUST yield defaults, MUST NOT be overwritten automatically, and MUST record a settings warning for display. Saving MUST be atomic and MUST preserve keys the application does not recognize.
@@ -29,7 +29,7 @@ This feature establishes architectural capability only: process lifecycle, direc
 13. REQ-FND-013: An unrecoverable startup failure MUST be logged with its error kind and reported on standard error with a human-readable message, and the process MUST exit with a non-zero status; it MUST NOT leave partial files with broader permissions.
 
 ## Business rules
-- **Instance identity:** one instance per OS user per graphical session. A second instance from another session of the same user is allowed [ASSUMPTION: per-session, not per-user-global].
+- **Instance identity:** one instance per OS user per graphical session. A second instance from another session of the same user is allowed.
 - **Private by default:** "owner-only" means POSIX mode `0700` for directories and `0600` for files, or an ACL granting access only to the owner (plus SYSTEM/Administrators on Windows, which cannot be removed).
 - **Settings precedence:** environment override > settings file > built-in default, for the log level only. Other settings have no environment override.
 - **Warnings are state, not logs:** permission and settings warnings are kept in application state so the UI (Features 9, 12, 13) can show them; logging them is not enough.
@@ -39,7 +39,7 @@ This feature establishes architectural capability only: process lifecycle, direc
 - `~/.crontray` exists but is a regular file → not changed; unrecoverable startup failure naming the path (REQ-FND-013).
 - Existing data from another location (for example `~/.local/share/crontray`) → ignored; never moved or deleted.
 - Crontray directory exists but is owned by another user → do not change it; warning recorded; the history log will report unavailability (Feature 8).
-- Settings file is a symbolic link → read through it only if the target is owned by the user; never replace the link with a file [ASSUMPTION].
+- Settings file is a symbolic link → read through it only if the target is owned by the user; never replace the link with a file.
 - Log directory not writable → logging continues to standard error only, warning recorded.
 - Two launches at the same instant → exactly one instance survives.
 - Termination signal during startup → shutdown still completes within 3 seconds.

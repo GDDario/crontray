@@ -67,14 +67,14 @@ None new (zbus).
 - [ ] Manual check on XFCE, KDE, GNOME; gates green
 
 ## Review checkpoint
-Confirm defaults (all types on), the 15-minute per-task window, the 5-per-minute cap, and per-task muting.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: At most one notification per task and event type per 15 minutes; at most 5 per minute overall plus one summary — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: All four event types are enabled by default — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Individual tasks can be muted from task detail — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: Scheduler errors use critical urgency — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

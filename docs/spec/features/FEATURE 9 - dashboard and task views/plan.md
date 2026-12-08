@@ -93,12 +93,12 @@ None new (`insta` dev-dependency for view-model snapshots).
 - [ ] Manual keyboard/screen-reader check on XFCE; gates green
 
 ## Review checkpoint
-Confirm the default dashboard period and the 60-second auto-hide of revealed commands.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Dashboard period defaults to the last 24 hours (choices 24 h / 7 d / 30 d) — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: Revealed commands auto-hide after 60 seconds or when the detail closes; no copy action — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Frequency is classified from the schedule definition (cron sampled over one week) — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

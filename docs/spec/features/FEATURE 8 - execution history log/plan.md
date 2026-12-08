@@ -127,18 +127,18 @@ None. Encoding is a small hand-written escaper (no `serde_json`, no database cra
 - [ ] Refactor; run fmt, clippy, test, deny
 
 ## Review checkpoint
-Confirm the retention defaults (90 days / 20 000 executions), the 512-character limit on error information, and the line format example above before Task 1.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: History is a plain-text `.log` file in a Crontray-specific `key=value` line format (not JSON Lines), read back at startup so history and acknowledgements survive restarts — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: All retained history is held in memory; default cap 20 000 executions (was 200 000 with SQLite) to stay inside the 40 MiB idle memory budget — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Default retention age is 90 days — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: Error information is limited to structured reasons and scheduler result names/codes, at most 512 characters — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 5. Assumption: Up to 10 000 unwritten records are kept while the file is unwritable; availability is re-checked at most every 60 seconds — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 6. Assumption: A history log over 64 MiB at startup is compacted immediately after reading — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

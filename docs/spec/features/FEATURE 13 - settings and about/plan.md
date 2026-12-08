@@ -87,10 +87,10 @@ None new.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm "start at login" defaults to off and the setting ranges.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Start at login is off by default — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: An existing autostart entry not written by Crontray is never overwritten — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

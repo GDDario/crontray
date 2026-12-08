@@ -88,7 +88,7 @@ None.
 ## Dependencies
 | Crate | Why |
 | --- | --- |
-| `async-trait` | Providers are stored as `Box<dyn SchedulerProvider>`; dyn-compatible async methods [ASSUMPTION: replace with native dyn async if stable when implemented] |
+| `async-trait` | Providers are stored as `Box<dyn SchedulerProvider>`; dyn-compatible async methods; replace with native dyn async once stable |
 | `sha2` | Definition fingerprints |
 | `tokio-util` (sync) | `CancellationToken` |
 | `serde` (already) | Model serialization for storage snapshots |
@@ -165,16 +165,16 @@ All scenarios are unit tests in `scheduler/models.rs`, `scheduler/capabilities.r
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm that "result unknown" is neutral (not attention) and that editing a cron entry creates a new identity before implementation.
+"Result unknown" is neutral and editing a cron entry creates a new identity (both confirmed 2026-11-30). Failure result wins over exit code 0, out-of-order evidence is kept and flagged, and `async-trait` is accepted (confirmed 2026-11-30). No open assumptions.
 
 ## Assumptions to review
 1. Assumption: Result unknown is neutral — neither success nor failure, and does not make a task require attention — Impact: HIGH (drives the tray color for every cron task)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).
 2. Assumption: Editing a cron entry's schedule or command produces a new task identity (old one removed, new one added) — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).
 3. Assumption: The scheduler's explicit failure result wins over an exit code of 0 — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30): a failure reported by the scheduler wins over exit code 0.
 4. Assumption: Out-of-order evidence is kept and flagged inconsistent rather than dropped — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30): keep and flag.
 5. Assumption: `async-trait` is used for dyn-compatible async provider traits — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).

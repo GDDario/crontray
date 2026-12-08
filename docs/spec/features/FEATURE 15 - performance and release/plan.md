@@ -12,7 +12,7 @@ packaging/linux/{deb,rpm}/        # cargo-deb / cargo-generate-rpm metadata, des
 packaging/windows/                # WiX source (per-user install, AUMID shortcut)
 .github/workflows/release.yml
 docs/guides/{installation,building,architecture,capabilities,permissions,troubleshooting,development}.md
-LICENSE-MIT, LICENSE-APACHE
+LICENSE                           # MIT
 ```
 The measurement binary uses the `mock-provider` feature and is never shipped.
 
@@ -95,14 +95,14 @@ Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`,
 - [ ] Review with a user who did not build Crontray
 
 ## Review checkpoint
-Confirm the license, the package formats (no Flatpak/Snap), and that uninstall keeps user data.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: License is MIT OR Apache-2.0 — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Changed (2026-12-07): the license is MIT only.
 2. Assumption: Flatpak and Snap are not offered because sandboxing prevents reading system schedulers — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Uninstall keeps history and settings unless the user removes them — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: No auto-update and no app-store distribution in this release — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

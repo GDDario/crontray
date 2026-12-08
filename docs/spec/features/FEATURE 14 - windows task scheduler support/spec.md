@@ -17,10 +17,10 @@ Task discovery and runtime state through the native Task Scheduler interface, ex
 2. REQ-WIN-002: Each task MUST include: path and name, description, author, run-as account (including SYSTEM, LOCAL SERVICE, NETWORK SERVICE, groups), enabled state, state, triggers in readable form, actions (executable actions as hidden command and arguments; other action kinds by type), last run time, last result, next run time, and the number of missed runs.
 3. REQ-WIN-003: The last result MUST be interpreted: 0 as confirmed success of the last run; known Task Scheduler status codes ("has not yet run", "currently running", "terminated by user", "instance already running", and others in the code table) as their meaning, not as failures where they are not failures; any other value as a failure with the code shown in hexadecimal and, when known, its description.
 4. REQ-WIN-004: When the Task Scheduler operational event channel is enabled and readable, task registered/updated/deleted/disabled, triggered, started, action started/completed (with result code), completed, start failed, terminated, and launch-skipped events MUST be observed through an event subscription, correlated by task instance, and backfilled from the last saved bookmark (or 7 days on first start).
-5. REQ-WIN-005: When the operational channel is disabled or unreadable, Crontray MUST say so on the dashboard and permissions page, explain that only the last run and result are visible and short runs between checks can be missed, state that an administrator can enable task history, and fall back to checking running tasks and last run/result every 30 seconds [ASSUMPTION] — declared as polling in the capability report.
+5. REQ-WIN-005: When the operational channel is disabled or unreadable, Crontray MUST say so on the dashboard and permissions page, explain that only the last run and result are visible and short runs between checks can be missed, state that an administrator can enable task history, and fall back to checking running tasks and last run/result every 30 seconds — declared as polling in the capability report.
 6. REQ-WIN-006: In fallback mode, a change of last run time MUST produce one execution with the reported last run time as start and the last result as its outcome; its end MUST be unavailable with reason "not provided" unless a running instance was observed ending.
 7. REQ-WIN-007: The number of missed runs reported by Task Scheduler increasing MUST produce missed executions.
-8. REQ-WIN-008: The tray icon MUST use the Windows notification area with the same four statuses, shapes, tooltip, and menu as Feature 5, with left click opening the menu [ASSUMPTION: same click behavior as Linux].
+8. REQ-WIN-008: The tray icon MUST use the Windows notification area with the same four statuses, shapes, tooltip, and menu as Feature 5, with left click opening the menu.
 9. REQ-WIN-009: Notifications MUST use Windows toast notifications with the same policy as Feature 11; activating one MUST open the task.
 10. REQ-WIN-010: The application MUST run without administrator rights and MUST NOT request elevation; data, settings, and logs MUST be stored in the per-user locations of `architecture.md` §10 with access limited to the user.
 11. REQ-WIN-011: Start at login MUST use the current user's run registration only and MUST be removable from Settings.
@@ -38,7 +38,7 @@ Task discovery and runtime state through the native Task Scheduler interface, ex
 - COM handler action → shown as "custom handler" without arguments.
 - Task running for days → status running throughout.
 - Task deleted while running → removal recorded; run completes if events arrive.
-- Event channel enabled while Crontray runs → detected on Refresh or within 5 minutes [ASSUMPTION], fallback polling stops.
+- Event channel enabled while Crontray runs → detected on Refresh or within 5 minutes, fallback polling stops.
 
 ## Traceability
 | Requirement | Scenarios |

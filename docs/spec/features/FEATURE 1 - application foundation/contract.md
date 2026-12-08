@@ -152,7 +152,7 @@ Feature: Application foundation
 | CT-FND-01 | REQ-FND-001 | unit | `ct_fnd_01_library_and_binary_build` |
 | CT-FND-02 | REQ-FND-002 | contract | `ct_fnd_02_second_launch_hands_off` |
 | CT-FND-03 | REQ-FND-002 | contract | `ct_fnd_03_simultaneous_launches_single_survivor` |
-| CT-FND-04 | REQ-FND-003, 004 | unit | `ct_fnd_04_missing_dirs_created_private` |
+| CT-FND-04 | REQ-FND-003, REQ-FND-004 | unit | `ct_fnd_04_missing_dirs_created_private` |
 | CT-FND-05 | REQ-FND-004 | unit | `ct_fnd_05_broad_owned_dir_tightened` |
 | CT-FND-06 | REQ-FND-004 | unit | `ct_fnd_06_foreign_dir_untouched` |
 | CT-FND-07 | REQ-FND-005 | unit | `ct_fnd_07_log_rotation_bounded` |

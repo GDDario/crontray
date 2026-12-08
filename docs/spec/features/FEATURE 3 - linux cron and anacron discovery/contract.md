@@ -260,4 +260,4 @@ Feature: Linux cron and anacron discovery
 | CT-CRN-25 | REQ-CRN-014 | contract | `ct_crn_25_own_crontab_poll` |
 | CT-CRN-26 | REQ-CRN-015 | unit | `ct_crn_26_not_installed` |
 | CT-CRN-27 | REQ-CRN-015 | unit | `ct_crn_27_stopped_service_attention` |
-| CT-CRN-28 | REQ-CRN-016, 014 | unit | `ct_crn_28_capability_report` |
+| CT-CRN-28 | REQ-CRN-016, REQ-CRN-014 | unit | `ct_crn_28_capability_report` |

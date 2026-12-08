@@ -182,7 +182,7 @@ Feature: Scheduler abstraction and task model
 ## Coverage
 | Scenario | Requirements | Level | Test |
 | --- | --- | --- | --- |
-| CT-SCH-01 | REQ-SCH-001, 015 | unit | `ct_sch_01_task_keeps_common_and_specific_fields` |
+| CT-SCH-01 | REQ-SCH-001, REQ-SCH-015 | unit | `ct_sch_01_task_keeps_common_and_specific_fields` |
 | CT-SCH-02 | REQ-SCH-002 | unit | `ct_sch_02_execution_full_record` |
 | CT-SCH-03 | REQ-SCH-003 | unit | `ct_sch_03_unavailable_not_confusable` |
 | CT-SCH-04 | REQ-SCH-003 | unit | `ct_sch_04_not_supported_wins` |

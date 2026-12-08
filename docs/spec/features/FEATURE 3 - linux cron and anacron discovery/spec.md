@@ -66,6 +66,6 @@ Discovery and definition-change detection only. Execution evidence (started, fin
 | REQ-CRN-011 | CT-CRN-22 |
 | REQ-CRN-012 | CT-CRN-23 |
 | REQ-CRN-013 | CT-CRN-24 |
-| REQ-CRN-014 | CT-CRN-25 |
+| REQ-CRN-014 | CT-CRN-25, CT-CRN-28 |
 | REQ-CRN-015 | CT-CRN-26, CT-CRN-27 |
 | REQ-CRN-016 | CT-CRN-28 |

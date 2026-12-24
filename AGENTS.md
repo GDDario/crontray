@@ -182,5 +182,7 @@ about the message always wins.
 - `AGENTS.md` (this file) is the single source of project instructions.
 - Skills live only in `.agents/skills/`. Agent-specific folders (for example
   `.claude/skills`) are relative symlinks to it, never copies.
+- Use the [worktree skill](.agents/skills/worktree/SKILL.md) to open or remove
+  Git worktrees.
 - Agent-specific instruction files (for example `CLAUDE.md`) only point to this
   file; do not add project rules to them.

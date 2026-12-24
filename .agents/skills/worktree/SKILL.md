@@ -21,13 +21,20 @@ which action the user wants.
 Find the base checkout from the first entry in `git worktree list --porcelain`.
 From that checkout, worktrees live in `../crontray.worktrees/<name>`, with
 each `/` in the branch name replaced by `-`. For example, `feature/26-items`
-uses `../crontray.worktrees/feature-26-items`.
+uses `../crontray.worktrees/feature-26-items`. Resolve this to an absolute path
+once, from the base checkout, and use it in every command.
+
+Branch names are untrusted input: Git allows characters such as `$`, `(` and
+`;` in them. Before using a name in any command, require it to match
+`^[A-Za-z0-9][A-Za-z0-9._/-]*$` and pass `git check-ref-format --branch`.
+Otherwise, stop and ask the user.
 
 ## Open
 
 1. Inspect `git worktree list --porcelain`. Reuse an existing checkout of
    the requested branch. If the intended path is occupied by another branch
-   or a directory outside the worktree list, stop and report the collision.
+   or a directory outside the worktree list, or if `crontray.worktrees` is a
+   symlink, stop and report it.
 2. Fetch `origin`. Use the matching local branch if it exists, track the
    matching remote branch if only that exists, or create a branch from
    `origin/main` by default.
@@ -49,11 +56,17 @@ before running the app.
 
 ## Remove
 
-1. Find the named worktree or use the current one. If no name was given
+1. Find the worktree whose branch is exactly `refs/heads/<name>`, or use the
+   current one, and take its path from the worktree list. Never match by
+   directory name: `feature/a` and `feature-a` share one. If no name was given
    from the base checkout, list the worktrees and ask which one to remove.
    The base checkout is excluded from removal.
 2. Check for changes with
-   `git -C "$path" status --porcelain --untracked-files=all`. For a detached
+   `git -C "$path" status --porcelain --untracked-files=all --ignored`.
+   Removal deletes ignored files without warning, so report every ignored
+   entry, such as `.scratches/` or a local database. `target/` may be a single
+   summarized entry, but look inside it for files that Cargo did not create.
+   For a detached
    HEAD, check for commits absent from local and remote-tracking branches
    with `git -C "$path" log --oneline HEAD --not --branches --remotes`.
    Check for running processes associated with the worktree, including

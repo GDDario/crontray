@@ -26,7 +26,7 @@ History page, execution detail, scheduler log viewer, Crontray diagnostic log vi
 9. REQ-HIS-009: The Logs page MUST show recent scheduler log lines across all monitored tasks (last 1 000 lines from the trusted evidence sources) filterable by task, and a separate Crontray diagnostics view of the application's own log file.
 10. REQ-HIS-010: When history is unavailable or not being saved, the history page MUST say so with the reason, and MUST still list executions observed live during this session, marked as not saved.
 12. REQ-HIS-012: Loading any history page MUST NOT block the interface; a page MUST appear within 200 milliseconds on 20 000 stored executions.
-13. REQ-HIS-013: Gaps in history itself (evidence that was not saved, or a damaged history line) that overlap the visible range MUST appear in the list at their position as "History incomplete" with the time or times and the reason, and MUST NOT be shown as "Not monitored".
+13. REQ-HIS-013: Gaps in history itself (evidence that was not saved, a damaged history line, or runs lost by an edit of the history log) that overlap the visible range MUST appear in the list at their position as "History incomplete" with the time or times and the reason, and MUST NOT be shown as "Not monitored".
 
 ## Withdrawn identifiers
 | Identifier | Earlier meaning | Now |

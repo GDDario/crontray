@@ -18,11 +18,12 @@ Effects are applied by the engine through ports: `ExecutionStore` (Feature 8; an
 ## Data model changes
 - `SchedulerEvent` gains `HostActivity(Boot|Suspend|Resume, at)`, `EvidenceAvailability(source, Support)`, `QueueOverflow(kind)`.
 - `ExecutionObservation { kind: Triggered|Started|Finished { exit, scheduler_result }|Missed|Skipped(reason), task_ref: Attribution, run_key: Option<RunKey>, at: UtcTimestamp, evidence: Evidence, observed_live: bool }`
-- `MonitoringGap { id: GapId, scope: All|Integration(kind)|History, from, to: Option<_>, cause: NotRunning|Paused|SourceUnavailable|Overflow|CursorLost|NotSaved|DamagedLine, task: Option<TaskId> }`
+- `MonitoringGap { id: GapId, scope: All|Integration(kind)|Source(EvidenceSourceKind)|History, from, to: Option<_>, cause: NotRunning|Paused|SourceUnavailable|Overflow|CursorLost|NotSaved|DamagedLine|Edited, task: Option<TaskId> }`
 - `TaskChange { task_id, at, change: Added|Removed|Changed(BTreeSet<ChangedAspect>) }`
 - `Acknowledgement { execution_id, at }`
 - `ObservationCoverage { triggered, running, completed, exit_status, confirmed_success: Support }`
 - `Effect::{RecordExecution, RecordTaskChange, RecordGap, RecordAck, NotifyCandidate(Candidate), ScheduleCheck(at, TaskId), Publish}`
+- `EngineInput` gains `HistoryReread(RestoredState)` (Feature 8, after an edit): it replaces concluded executions, acknowledgements, and gaps, and derives the task statuses again. Executions in progress stay, and nothing is a notification candidate.
 - The record effects of one intake batch go to the store together with the source position the batch leads to (Feature 8). After a queue overflow, the gap is recorded before any later position of that integration.
 
 ## Interfaces

@@ -333,7 +333,7 @@ Feature: Execution history log
     And the second recording reports a duplicate
 
   @CT-PER-52 @req:REQ-PER-029 @contract
-  Scenario Outline: A deleted or replaced history log is not refilled
+  Scenario Outline: A deleted, emptied, or replaced history log is not refilled
     Given 40 executions are in history and the history log was <change> while Crontray runs
     When an execution of "backup" finishes
     Then the only execution in the history log is that one
@@ -342,6 +342,7 @@ Feature: Execution history log
     Examples:
       | change                   |
       | deleted                  |
+      | emptied                  |
       | replaced by another file |
 
   @CT-PER-53 @req:REQ-PER-029 @contract
@@ -450,6 +451,58 @@ Feature: Execution history log
     Then the run of "sync" is not in history
     And the run of "sync" is not in the history log
 
+  @CT-PER-69 @req:REQ-PER-020 @contract
+  Scenario: A damaged line still hides no failure after compaction
+    Given "backup" has a confirmed success from 2026-11-29 and a damaged execution line from 2026-11-30 that names it
+    And the history log was compacted at an earlier start
+    When Crontray starts again
+    Then the latest result of "backup" is result unknown
+
+  @CT-PER-70 @req:REQ-PER-032 @contract
+  Scenario: A result changed by an edit is shown without a restart
+    Given the latest result of "backup" is a failure, after an older confirmed success, while Crontray runs
+    And the user broke the line of that failure with a program that keeps the file
+    When an execution of "sync" finishes
+    Then the latest result of "backup" is result unknown
+
+  @CT-PER-71 @req:REQ-PER-032 @contract
+  Scenario: A run in progress stays in progress when the file is read again
+    Given "backup" is running and the user edited the history log with a program that keeps the file
+    When an execution of "sync" finishes
+    Then "backup" is still running
+    And no execution of "backup" is result unknown
+
+  @CT-PER-72 @req:REQ-PER-032 @contract
+  Scenario: Runs lost by saving an old copy leave a gap
+    Given an editor opened the history log when its last journal position was at 02:00Z
+    And a failure of "backup" and the journal position 03:00Z were saved after that
+    And the editor then saved its old text in the same file
+    When an execution of "sync" finishes
+    Then history shows a closed journal gap from 02:00Z to 03:00Z with reason "history was edited"
+
+  @CT-PER-73 @req:REQ-PER-018 @unit
+  Scenario: An empty history log is replaced at startup
+    Given the history log is a completely empty file
+    When Crontray starts
+    Then the first line of the history log is "# crontray history v1"
+    And history is available
+
+  @CT-PER-74 @req:REQ-PER-032 @contract
+  Scenario: An edit made long ago does not prevent saving at exit
+    Given the history log was edited with a program that keeps the file, 5 minutes ago
+    And an execution of "backup" is waiting to be saved
+    When the user chooses Exit
+    Then the execution of "backup" is in the history log
+    And the process ends with status 0
+
+  @CT-PER-75 @req:REQ-PER-018 @req:REQ-PER-032 @contract
+  Scenario: A file that lost its header while Crontray runs is left untouched
+    Given the user replaced the text of the history log with "my notes" using a program that keeps the file
+    When an execution of "backup" finishes
+    Then the file still holds only "my notes"
+    And history is reported unavailable with reason "not a Crontray history file"
+    And the execution of "backup" appears in the live state
+
   @CT-PER-58 @req:REQ-PER-004 @unit
   Scenario: Secrets never reach the history log
     Given tasks and executions whose commands, environment values, and log bodies contain the marker "ZZSECRET42" have been recorded
@@ -531,4 +584,11 @@ Feature: Execution history log
 | CT-PER-66 | REQ-PER-029 | contract | `ct_per_66_waiting_records_survive_deletion` |
 | CT-PER-67 | REQ-PER-032 | contract | `ct_per_67_edited_file_read_again` |
 | CT-PER-68 | REQ-PER-032 | contract | `ct_per_68_removed_line_not_written_back` |
+| CT-PER-69 | REQ-PER-020 | contract | `ct_per_69_damaged_line_survives_compaction` |
+| CT-PER-70 | REQ-PER-032 | contract | `ct_per_70_edited_result_shown_at_once` |
+| CT-PER-71 | REQ-PER-032 | contract | `ct_per_71_running_execution_survives_reread` |
+| CT-PER-72 | REQ-PER-032 | contract | `ct_per_72_lost_tail_leaves_gap` |
+| CT-PER-73 | REQ-PER-018 | unit | `ct_per_73_empty_file_replaced_at_startup` |
+| CT-PER-74 | REQ-PER-032 | contract | `ct_per_74_old_edit_saved_at_exit` |
+| CT-PER-75 | REQ-PER-018, REQ-PER-032 | contract | `ct_per_75_lost_header_left_untouched` |
 | CT-PER-58 | REQ-PER-004 | unit | `ct_per_58_no_secrets_in_file` |

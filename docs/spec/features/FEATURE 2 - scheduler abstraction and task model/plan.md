@@ -9,7 +9,7 @@ Adds the domain core: `scheduler/models.rs`, `scheduler/traits.rs`, `scheduler/c
 ## Data model changes
 ```rust
 pub enum Availability<T> { Known(T), NotYetKnown, Unavailable(Unavailable) }   // NotYetKnown: only values of an execution that may still arrive
-pub enum Unavailable { NotProvided, NotSupported, PermissionRequired { hint: AccessHint }, Hidden }
+pub enum Unavailable { NotProvided, NotSupported, PermissionRequired { hint: Option<AccessHint> }, Hidden }   // the hint describes the system now: capability reports carry it, executions never do
 
 pub struct TaskId(String);                // "<kind>:<scope>:<native key>", validated on construction
 pub struct ExecutionId(Uuid);             // UUIDv7
@@ -31,7 +31,7 @@ pub enum ScheduleKind { Calendar, Interval, Boot, Monotonic, Periodic, OnDemand,
 pub enum TaskStatus { Idle, Running, LastSucceeded, LastFailed, Unverified, Disabled, NeverRun, Attention(AttentionReason), Unknown }
 
 pub struct TaskExecution {
-    id: ExecutionId, task: Attribution /* Exact(TaskId) | Ambiguous(Vec<TaskId>) */,
+    id: ExecutionId, task: Attribution /* Exact(TaskId) | Ambiguous(Vec<TaskId>) */, task_name: String /* at the time of execution */,
     kind: SchedulerKind, account: Availability<String>, source_os: SourceOs,
     triggered_at: Availability<UtcTimestamp>, started_at: Availability<UtcTimestamp>,
     finished_at: Availability<UtcTimestamp>, exit: Availability<ExitStatus>,
@@ -51,7 +51,7 @@ pub enum ExecutionResult {
     ResultUnknown(UnknownReason), Missed { expected_at: Availability<UtcTimestamp> }, Skipped(SkipReason), Stopped,
 }
 pub struct SuccessProof(SuccessKind);   // ExitZero | SchedulerSuccess; private ctor, only from live evidence of that kind or, in restore, from the recorded exit and scheduler_result
-pub enum FailureReason { NonZeroExit, Signal, CoreDump, Timeout, OutOfMemory, Watchdog, LaunchFailed, SchedulerReported(String) }
+pub enum FailureReason { NonZeroExit, Signal, CoreDump, Timeout, OutOfMemory, Watchdog, LaunchFailed, SchedulerReported /* its text is scheduler_result */ }
 pub struct Evidence { source: EvidenceSourceKind, reference: EvidenceRef, observed_at: UtcTimestamp, kind: EvidenceKind }   // of one observation; the execution keeps only the reference, which includes its source
 
 pub struct SensitiveText(String);    // Debug/Display = "<redacted>", reveal() -> &str

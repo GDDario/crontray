@@ -42,9 +42,10 @@ Feature: Execution history and logs
     And no row says "Not monitored"
 
     Examples:
-      | cause                          | reason               |
-      | a history line was damaged     | damaged history line |
-      | an execution could not be saved | not saved           |
+      | cause                                        | reason               |
+      | a history line was damaged                   | damaged history line |
+      | an execution could not be saved              | not saved            |
+      | an older copy was saved over the history log | history was edited   |
 
   @CT-HIS-05 @req:REQ-HIS-004 @contract
   Scenario: A task's history includes its changes

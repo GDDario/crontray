@@ -63,6 +63,9 @@ entry that Linux desktops need while start at login is on:
 | `~/.crontray/crontray.lock` | Empty; makes sure only one Crontray runs per user |
 | `~/.config/autostart/io.github.gddario.Crontray.desktop` | Only on Linux, and only while start at login is on |
 
+Exit Crontray before you edit `history.log`. Many editors save by putting a new
+file in place of the old one, and a running Crontray then starts a new history.
+
 Command lines, environment values, and process output are never written to any
 of these files. To remove all Crontray data, turn off start at login,
 exit Crontray, and delete `~/.crontray/`.

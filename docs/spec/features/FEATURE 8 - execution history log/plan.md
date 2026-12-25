@@ -25,8 +25,8 @@ No database. History log format version 1, file `~/.crontray/history.log` (`arch
 2026-10-01T08:00:00.000000Z task id=systemd:system:backup.timer name=backup.timer kind=systemd scope=system owner=root schedule="*-*-* 02:00:00" fingerprint=sha256:5e1f8c0b7a294d36e1f05b9c8d7a6e4f3021bcde9f8a7b6c5d4e3f2a1b0c9d8e first_seen=2026-10-01T08:00:00.000000Z sum=68d05135
 2026-11-30T09:12:00.000000Z ack id=01a22a2e-34fc-7d10-8a55-3f0c9e21b604 sum=ce734767
 2026-11-30T10:30:00.000000Z change task=systemd:system:backup.timer change=changed aspects="schedule,command" sum=c0967bae
-2026-11-30T10:00:00.000000Z gap id=01a22be5-a500-7a42-9c03-71b2e8d0445f scope=journal from=2026-11-30T10:00:00.000000Z to=- cause=source_unavailable sum=9c0bb3d0
-2026-11-30T10:00:00.000000Z gap id=01a22be5-a500-7a42-9c03-71b2e8d0445f scope=journal from=2026-11-30T10:00:00.000000Z to=2026-11-30T10:30:00.000000Z cause=source_unavailable sum=e4482bb8
+2026-11-30T10:00:00.000000Z gap id=01a22be5-a500-7a42-9c03-71b2e8d0445f scope=source:journal from=2026-11-30T10:00:00.000000Z to=- cause=source_unavailable sum=87143c23
+2026-11-30T10:00:00.000000Z gap id=01a22be5-a500-7a42-9c03-71b2e8d0445f scope=source:journal from=2026-11-30T10:00:00.000000Z to=2026-11-30T10:30:00.000000Z cause=source_unavailable sum=01a654a2
 2026-11-30T10:31:00.000000Z position source=journal value="s=6c7c;i=40" sum=4645fd47
 ```
 
@@ -37,7 +37,7 @@ The example shows one run in progress and then failed, one missed run, one recor
 | `execution` | event time | `id`, `task`+, `name`, `kind`, `account`, `os`, `expected`?, `triggered`, `start`, `end`, `exit`, `verdict`, `result`, `reason`?, `error`?, `unexpected`, `inconsistent`, `live`, `seen`, `run`, `evidence`\*, `omitted`? |
 | `task` | `first_seen` | `id`, `name`, `kind`, `scope`, `owner`, `schedule`, `fingerprint`, `first_seen`, `removed`? |
 | `change` | when it was observed | `task`, `change` (`added`, `removed`, `changed`), `aspects`? |
-| `gap` | `from` | `id`, `scope` (`all`, a source, or `history` for a damaged line), `from`, `to`, `cause`, `task`? |
+| `gap` | `from` | `id`, `scope` (`all`, `integration:<kind>`, `source:<name>`, or `history` for a damaged line), `from`, `to`, `cause`, `task`? |
 | `ack` | when the user acknowledged | `id` (the execution) |
 | `position` | time of the evidence at that position | `source`, `value` |
 
@@ -49,9 +49,10 @@ The example shows one run in progress and then failed, one missed run, one recor
 - `sum`, always last, is the CRC-32 (IEEE) of the line's bytes before ` sum=`, as 8 lowercase hexadecimal digits.
 - Decoding builds the execution with `TaskExecution::restore` (Feature 2), which derives the proof of a success from `exit` and `verdict` alone, by the rules for a live run. A claimed success that they do not prove is a damaged line. The kind and the observation time of each evidence item are not stored, because nothing needs them after the result is decided.
 - In a damaged line, the `id` and `task` fields are read one by one. A value counts only if it decodes and equals an identifier already known from a readable line or from discovery.
-- The gap of a damaged line has `scope=history`, and `to` equal to `from`.
+- The gap of a damaged line has `scope=history`, and `to` equal to `from`. It has a `task` only when the line was an `execution` line that names exactly one known task. While such a gap is later than the task's latest conclusion, it counts as that conclusion, with result unknown (Feature 6).
+- What the log leaves out is defined: `error` is absent when the domain value is unavailable (not provided); the text of `scheduler_reported` is `verdict`; the access hint of `permission_required` is never part of an execution (Feature 2).
 - Shortening: a text value (`name`, `account`, `owner`, `schedule`, `error`, `verdict`) longer than 1 KiB once encoded is cut at a character boundary and ends with `… (shortened)`; with that mark, it is at most 1 KiB. If the line still exceeds 16 KiB including its newline, evidence references after the first are left out, oldest first. The reader skips a longer line up to its newline without loading it.
-- `UnknownReason` gains `DamagedHistoryLine`; the gap causes gain `NotSaved` and `DamagedLine` (Feature 6). Gap identifiers are UUIDv7 from the `IdGenerator` port.
+- `UnknownReason` gains `DamagedHistoryLine`; the gap causes are those of Feature 6 in snake case, with `NotSaved`, `DamagedLine`, and `Edited` for history itself. Gap identifiers are UUIDv7 from the `IdGenerator` port.
 - Each execution record carries the full current state (not a delta), so the last record for an id is self-sufficient. Duration is derived on read, keeping one source of truth (REQ-SCH-005).
 
 ## Interfaces
@@ -65,6 +66,7 @@ pub trait ExecutionStore: Send + Sync {
     async fn count_removed_by(&self, policy: &RetentionPolicy, now: UtcTimestamp) -> Result<u64, StoreError>;   // Feature 13 confirmation
     async fn compact(&self, policy: &RetentionPolicy, now: UtcTimestamp) -> Result<CompactionReport, StoreError>;
     async fn close(&self, deadline: Instant) -> Result<(), Unsaved>;   // last attempt at exit (REQ-FND-018)
+    fn changes(&self) -> watch::Receiver<Option<RestoredState>>;   // what was read after an edit; the engine applies it (Feature 6)
     fn health(&self) -> StoreHealth;   // Available { skipped_lines, restarted: Option<KeptFile> } | NotSaving { reason, dropped /* records, not batches */ } | Unavailable(reason)
 }
 pub struct Batch { records: Vec<Record>, position: Option<SourcePosition> }
@@ -95,9 +97,9 @@ None. Encoding is a small hand-written escaper and CRC-32 a dozen lines with a t
 
 ## Security and performance constraints
 - **Write.** One batch is one `O_APPEND` write of its records and then its position, followed by one `fdatasync`. Live observations are saved as they arrive; backfill uses batches of 500 observations.
-- **File check.** After each own write, complete or not, the writer keeps the file's identity (device and inode, or Windows file id), size, and modification time. Before each append and each rename, and at exit, it compares them with what is at the path. A change made between the check and the write cannot be excluded.
-- **Deleted or replaced file** (no file, or another identity). Rename whatever is at the path to `history-<UTC time>.log` without overwriting, clear the in-memory executions, and create a new log with the current tasks, open gaps, and only the last saved position of each source. An earlier position would make the next start read the last old batch again. Then append every waiting batch, old or new: none of it was in the old file.
-- **Edited file** (same identity, other size or modification time). Hold all writes. When size and modification time have been stable for 2 seconds (a one-shot timer, restarted by each change it finds), rebuild the in-memory index from the file as at startup, append the current tasks, open gaps, and last positions that are missing, and then the waiting batches. At exit there is no wait: the file is left as it is and anything waiting is reported as unsaved.
+- **File check.** After each own write, complete or not, and before each read, the writer keeps the file's identity (device and inode, or Windows file id), size, and modification time. A file that no longer matches after a read changed during it, and is read again. Before each append and each rename, and at exit, it compares them with what is at the path. A change made between the check and the write cannot be excluded.
+- **Deleted, emptied, or replaced file** (no file, size 0, or another identity). A file of size 0 waits for the 2 seconds below, because some editors empty the file before they save, and is then removed. Anything else at the path is renamed to `history-<UTC time>.log` without overwriting. Then clear the in-memory executions and create a new log with the current tasks, open gaps, and only the last saved position of each source. An earlier position would make the next start read the last old batch again. Then append every waiting batch, old or new: none of it was in the old file.
+- **Edited file** (same identity, other size or modification time). Hold all writes. If the modification time is less than 2 seconds from now, wait for the rest with one one-shot timer and check again; an older change is read at once, also at exit. After 60 s of changes, report `NotSaving` and keep checking under the 60 s retry. Read the file into a new in-memory index, publish it to the engine, and append, in one batch, what the Business rules of the spec list. The gap for a lost position has the scope of its source and cause `edited`, and is closed.
 - **Creation.** Write header and first records to `history.log.tmp`, sync, and move it into place with a no-replace rename (`renameat2` with `RENAME_NOREPLACE`, `MoveFileEx` without replace) [VERIFY: file systems without it use a hard link], then sync the directory.
 - **Compaction.** Write the kept history from memory to `history.log.tmp` (exclusive creation, 0600) → `fsync` file → rename over `history.log` → `fsync` directory. At startup, the instance that holds the lock deletes a leftover `history.log.tmp` if it is a regular file owned by the user.
 - **Repair.** After a short write or a failed sync, or when the last line found at startup has no newline, the writer appends nothing more. Each retry first compacts, which leaves only complete saved records, and then appends the waiting batches.
@@ -119,9 +121,9 @@ None. Encoding is a small hand-written escaper and CRC-32 a dozen lines with a t
 ### Task 2: Writer, header, and unsupported files
 **What to build:** Writer task that creates the file whole with header and permissions, saves batches, and refuses newer or foreign files without touching them.
 **Files likely affected:** `src/history/writer.rs`, `src/history/mod.rs`
-**Contract scenarios:** CT-PER-28, CT-PER-29, CT-PER-30, CT-PER-31, CT-PER-58, CT-PER-59
+**Contract scenarios:** CT-PER-28, CT-PER-29, CT-PER-30, CT-PER-31, CT-PER-58, CT-PER-59, CT-PER-73
 **Dependencies:** Task 1, Feature 1
-- [ ] Write failing tests `ct_per_28_…`, `ct_per_29_…`, `ct_per_30_…`, `ct_per_31_…`, `ct_per_58_…`, `ct_per_59_…`
+- [ ] Write failing tests `ct_per_28_…`, `ct_per_29_…`, `ct_per_30_…`, `ct_per_31_…`, `ct_per_58_…`, `ct_per_59_…`, `ct_per_73_…`
 - [ ] Implement the minimum and confirm they pass
 - [ ] Refactor; run fmt, clippy, test, deny
 
@@ -137,9 +139,9 @@ None. Encoding is a small hand-written escaper and CRC-32 a dozen lines with a t
 ### Task 4: Compaction and retention
 **What to build:** Pure keep-policy (age, target, always-kept records), atomic rewrite with one record per execution, scheduling at startup, daily, on settings change, and above the target, and removal of a leftover temporary file.
 **Files likely affected:** `src/history/compaction.rs`, `src/app/use_cases/prune_history.rs`
-**Contract scenarios:** CT-PER-11, CT-PER-19, CT-PER-41, CT-PER-42, CT-PER-43, CT-PER-44, CT-PER-45, CT-PER-46
+**Contract scenarios:** CT-PER-11, CT-PER-19, CT-PER-41, CT-PER-42, CT-PER-43, CT-PER-44, CT-PER-45, CT-PER-46, CT-PER-69
 **Dependencies:** Task 3
-- [ ] Write failing tests `ct_per_11_…`, `ct_per_19_…`, `ct_per_41_…`, `ct_per_42_…`, `ct_per_43_…`, `ct_per_44_…`, `ct_per_45_…`, `ct_per_46_…`
+- [ ] Write failing tests `ct_per_11_…`, `ct_per_19_…`, `ct_per_41_…`, `ct_per_42_…`, `ct_per_43_…`, `ct_per_44_…`, `ct_per_45_…`, `ct_per_46_…`, `ct_per_69_…`
 - [ ] Implement the minimum and confirm they pass
 - [ ] Refactor; run fmt, clippy, test, deny
 
@@ -153,16 +155,16 @@ None. Encoding is a small hand-written escaper and CRC-32 a dozen lines with a t
 - [ ] Refactor; run fmt, clippy, test, deny
 
 ### Task 6: Changed history log
-**What to build:** Detect a deleted, replaced, or edited file before each write and at exit. Start a new log after a deletion or replacement, keeping the file found there, and read an edited file again.
-**Files likely affected:** `src/history/writer.rs`, `tests/contract/per_contract.rs`
-**Contract scenarios:** CT-PER-52, CT-PER-53, CT-PER-54, CT-PER-66, CT-PER-67, CT-PER-68
+**What to build:** Detect a deleted, emptied, replaced, or edited file before each write and at exit. Start a new log after a deletion, emptying, or replacement, keeping the file found there, and read an edited file again, in the store and in the engine.
+**Files likely affected:** `src/history/writer.rs`, `src/monitor/engine.rs`, `tests/contract/per_contract.rs`
+**Contract scenarios:** CT-PER-52, CT-PER-53, CT-PER-54, CT-PER-66, CT-PER-67, CT-PER-68, CT-PER-70, CT-PER-71, CT-PER-72, CT-PER-74, CT-PER-75
 **Dependencies:** Task 5
-- [ ] Write failing tests `ct_per_52_…`, `ct_per_53_…`, `ct_per_54_…`, `ct_per_66_…`, `ct_per_67_…`, `ct_per_68_…`
+- [ ] Write failing tests `ct_per_52_…`, `ct_per_53_…`, `ct_per_54_…`, `ct_per_66_…`, `ct_per_67_…`, `ct_per_68_…`, `ct_per_70_…`, `ct_per_71_…`, `ct_per_72_…`, `ct_per_74_…`, `ct_per_75_…`
 - [ ] Implement the minimum and confirm they pass
 - [ ] Refactor; run fmt, clippy, test, deny
 
 ## Review checkpoint
-Assumptions 1–6 were answered on 2026-12-07, 7–11 on 2026-12-24, and 12–14 on 2026-12-25. Assumption 15 (LOW) is open.
+Assumptions 1–6 were answered on 2026-12-07, 7–11 on 2026-12-24, and 12–15 on 2026-12-25. Assumption 16 (LOW) is open.
 
 ## Assumptions to review
 1. Assumption: History is a plain-text `.log` file in a Crontray-specific `key=value` line format (not JSON Lines), read back at startup so history and acknowledgements survive restarts — Impact: HIGH
@@ -193,5 +195,7 @@ Assumptions 1–6 were answered on 2026-12-07, 7–11 on 2026-12-24, and 12–14
    Assumption answer: Confirmed (2026-12-25).
 14. Assumption: When the history log was edited in place while Crontray runs, it is read again and only damaged lines are skipped, as if it had been edited while Crontray was closed; a new history log starts only after a deletion or replacement — Impact: MEDIUM
    Assumption answer: Confirmed (2026-12-25).
-15. Assumption: An edited file is read again once it has not changed for 2 seconds — Impact: LOW
+15. Assumption: A history log that was emptied counts as deleted, so a new one starts and the user is told; a file with content but no valid header stays untouched — Impact: MEDIUM
+   Assumption answer: Confirmed (2026-12-25).
+16. Assumption: An edited file is read once its last change is 2 seconds old; one that keeps changing for 60 seconds is reported as not being saved — Impact: LOW
    Assumption answer: Pending

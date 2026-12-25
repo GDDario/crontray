@@ -40,7 +40,7 @@ Single instance: right after ensuring the Crontray directory, startup takes an e
 - `SettingsStore::load(&self) -> (Settings, Option<AppWarning>)`; `SettingsStore::save(&self, &Settings) -> Result<(), SettingsError>`
 - `InstanceLock::acquire(&AppPaths) -> Result<InstanceLock, InstanceError>` — `InstanceError::{AlreadyRunning, Unavailable}`
 - `trait Clock: Send + Sync { fn now(&self) -> UtcTimestamp; }`
-- `trait IdGenerator: Send + Sync { fn new_execution_id(&self) -> ExecutionId; }` (type lives in Feature 2; here a `Uuid7` newtype placeholder in `core::ids`)
+- `trait IdGenerator: Send + Sync { fn new_execution_id(&self) -> ExecutionId; fn new_gap_id(&self) -> GapId; }` (types live in Features 2 and 6; here a `Uuid7` newtype placeholder in `core::ids`)
 - `StartupError` variants: `NoUsableDataLocation`, `NotADirectory { path }` (`~/.crontray` is a regular file), `RuntimeInit`, `InstanceCheck`.
 
 ## Platform sources and permissions

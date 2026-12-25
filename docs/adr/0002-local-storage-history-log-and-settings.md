@@ -34,9 +34,10 @@ retention policy or see why monitoring is degraded).
 - Each line has its own checksum. A damaged line is skipped, counted, and shown
   as a gap; other lines are not affected.
 - Before writing, the file's identity, size, and modification time are checked.
-  If something else deleted or replaced it, a new history log is started,
+  If something else deleted, emptied, or replaced it, a new history log is started,
   earlier runs are not written back, and a file found in its place is kept as
-  `history-<UTC time>.log`. If it was edited in place, it is read again.
+  `history-<UTC time>.log`. If it was edited in place, it is read again,
+  and runs that an edit may have removed leave a gap.
 - At startup the whole file is read into an in-memory index bounded by the
   retention cap; queries are served from memory, never from the file.
 - Retention is enforced by **compaction**: the kept records are written to

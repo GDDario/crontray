@@ -34,10 +34,10 @@ The platform-independent engine: event intake, execution lifecycle, task status 
 
 ## Business rules
 - **Decision function (owner: `monitor::reducer`).** Pure; inputs are state, one event, and the current time; outputs are new state and effects (record, notify-candidate, schedule-timer, publish).
-- **Coverage gaps (owner: `MonitoringGap`).** A gap records an interval in which evidence for an integration was not being observed (Crontray not running, paused, source unavailable, queue overflow, cursor lost) or was lost from history (not saved, damaged history line). It keeps its identifier from opening to closing. Missed-run inference never spans a gap; a gap for a damaged history line counts only for the task it names.
+- **Coverage gaps (owner: `MonitoringGap`).** A gap records an interval in which evidence for an integration was not being observed (Crontray not running, paused, source unavailable, queue overflow, cursor lost) or was lost from history (not saved, damaged history line, history edited). It keeps its identifier from opening to closing. Missed-run inference never spans a gap; a gap for a damaged history line counts only for the task it names.
 - **Computer activity (owner: `HostActivity`).** Boot, suspend, and resume events from the platform; an unknown activity period counts as a gap.
 - **Catch-up schedulers.** Persistent systemd timers, and anacron jobs run missed occurrences later; for them a miss is only inferred if no run happened by the end of the catch-up window (systemd persistent: next boot/activation + grace; anacron: delay + grace after it becomes due).
-- **Latest concluded** means the first of the finished, missed, and skipped executions in the event order of Feature 8 (REQ-PER-022), so a run read late never replaces a newer one.
+- **Latest concluded** means the first of the finished, missed, and skipped executions in the event order of Feature 8 (REQ-PER-022), so a run read late never replaces a newer one. A later gap for a damaged history line that names the task takes its place, with result unknown (REQ-PER-020).
 
 ## Edge cases
 - Finish evidence arrives before start evidence (reordered sources) → one execution with both, inconsistent flag if times contradict.

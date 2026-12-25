@@ -45,14 +45,14 @@ None new.
 ## Security and performance constraints
 - Log text is displayed with `set_text` only; it is not passed to logging, storage, or clipboard automation.
 - Log text is held only by the viewer model; dropped on close.
-- Pagination by keyset (`sort_time`, `id`), not OFFSET.
+- Pagination by keyset (event time, `id`), not OFFSET.
 
 ## Tasks
 
 ### Task 1: History query with gaps and changes
 **What to build:** `query_history` merging executions, gaps, and changes; filters; keyset pagination.
 **Files likely affected:** `src/app/use_cases/query_history.rs`, `src/history/index.rs`
-**Contract scenarios:** CT-HIS-01, CT-HIS-02, CT-HIS-03, CT-HIS-04, CT-HIS-05, CT-HIS-13
+**Contract scenarios:** CT-HIS-01, CT-HIS-02, CT-HIS-03, CT-HIS-04, CT-HIS-05, CT-HIS-14, CT-HIS-15, CT-HIS-16
 **Dependencies:** Feature 8
 - [ ] Write failing tests
 - [ ] Implement

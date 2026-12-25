@@ -30,6 +30,7 @@ Task discovery and runtime state through the native Task Scheduler interface, ex
 - **Identity.** `windows_task:<scope>:<task path>`; scope `system` for tasks under the root folder tree.
 - **Result code table (owner: `TaskResultCode`)** lists every Task Scheduler status code Crontray interprets, sourced from Microsoft documentation [VERIFY], and is the only place codes are interpreted.
 - **Trigger text** uses Crontray's own concise English rendering of trigger types (daily, weekly, monthly, at logon, at startup, on idle, on event, time, registration, session state change).
+- **Saved bookmark (owner: Feature 8).** After a start, reading begins shortly before the last saved bookmark (REQ-PER-027); events already in history are ignored.
 - **Event trust**: only events from the Task Scheduler provider in that channel are accepted.
 
 ## Edge cases

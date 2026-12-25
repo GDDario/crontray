@@ -34,10 +34,10 @@ The platform-independent engine: event intake, execution lifecycle, task status 
 
 ## Business rules
 - **Decision function (owner: `monitor::reducer`).** Pure; inputs are state, one event, and the current time; outputs are new state and effects (record, notify-candidate, schedule-timer, publish).
-- **Coverage gaps (owner: `MonitoringGap`).** A gap records an interval in which evidence for an integration was not being observed (Crontray not running, paused, source unavailable, queue overflow, cursor lost). Missed-run inference never spans a gap.
+- **Coverage gaps (owner: `MonitoringGap`).** A gap records an interval in which evidence for an integration was not being observed (Crontray not running, paused, source unavailable, queue overflow, cursor lost) or was lost from history (not saved, damaged history line). It keeps its identifier from opening to closing. Missed-run inference never spans a gap; a gap for a damaged history line counts only for the task it names.
 - **Computer activity (owner: `HostActivity`).** Boot, suspend, and resume events from the platform; an unknown activity period counts as a gap.
 - **Catch-up schedulers.** Persistent systemd timers, and anacron jobs run missed occurrences later; for them a miss is only inferred if no run happened by the end of the catch-up window (systemd persistent: next boot/activation + grace; anacron: delay + grace after it becomes due).
-- **Latest concluded** means the execution with the greatest end time (or trigger time when end is unavailable) among finished, missed, and skipped executions.
+- **Latest concluded** means the first of the finished, missed, and skipped executions in the event order of Feature 8 (REQ-PER-022), so a run read late never replaces a newer one.
 
 ## Edge cases
 - Finish evidence arrives before start evidence (reordered sources) → one execution with both, inconsistent flag if times contradict.
@@ -54,7 +54,7 @@ The platform-independent engine: event intake, execution lifecycle, task status 
 | --- | --- |
 | REQ-MON-001 | CT-MON-01 |
 | REQ-MON-002 | CT-MON-02, CT-MON-03, CT-MON-04 |
-| REQ-MON-003 | CT-MON-05 |
+| REQ-MON-003 | CT-MON-05, CT-MON-25 |
 | REQ-MON-004 | CT-MON-06, CT-MON-07, CT-MON-08, CT-MON-09, CT-MON-10 |
 | REQ-MON-005 | CT-MON-11 |
 | REQ-MON-006 | CT-MON-12 |

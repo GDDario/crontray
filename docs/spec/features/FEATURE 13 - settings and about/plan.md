@@ -20,7 +20,7 @@ src/tray/menu.rs                 # Pause/Resume entry
 ```rust
 impl Settings { pub fn validate(&self) -> Result<(), Vec<SettingError>>; }
 pub async fn apply_settings(new: Settings, deps: &AppDeps) -> ApplyOutcome;   // Applied { saved: bool } | Rejected(errors)
-pub fn preview_retention(new: &RetentionPolicy, store: &dyn ExecutionStore) -> Future<Output = Result<u64, StoreError>>;
+pub async fn preview_retention(new: &RetentionPolicy, store: &dyn ExecutionStore) -> Result<u64, StoreError>;   // ExecutionStore::count_removed_by
 AppCommand::{PauseMonitoring, ResumeMonitoring, ApplySettings(Settings), ResetSettings}
 ```
 
@@ -44,7 +44,7 @@ None new.
 ### Task 1: Settings model and validation
 **What to build:** Newtypes, ranges, defaults, reset keeping unknown keys.
 **Files likely affected:** `src/app/settings.rs`
-**Contract scenarios:** CT-SET-01, CT-SET-02, CT-SET-10
+**Contract scenarios:** CT-SET-02, CT-SET-10, CT-SET-12
 **Dependencies:** Feature 1
 - [ ] Write failing tests
 - [ ] Implement
@@ -53,7 +53,7 @@ None new.
 ### Task 2: Applying and saving
 **What to build:** `apply_settings`, live application to engine/store/notifier, save failure handling, retention preview.
 **Files likely affected:** `src/app/use_cases/apply_settings.rs`
-**Contract scenarios:** CT-SET-03, CT-SET-04, CT-SET-05
+**Contract scenarios:** CT-SET-03, CT-SET-04, CT-SET-05, CT-SET-15
 **Dependencies:** Task 1, Features 6, 8, 11
 - [ ] Write failing contract tests
 - [ ] Implement
@@ -71,7 +71,7 @@ None new.
 ### Task 4: Start at login (Linux)
 **What to build:** Autostart entry create/remove with ownership check.
 **Files likely affected:** `src/app/autostart.rs`
-**Contract scenarios:** CT-SET-08, CT-SET-09
+**Contract scenarios:** CT-SET-08, CT-SET-09, CT-SET-14
 **Dependencies:** Task 2
 - [ ] Write failing tests in temp config dirs
 - [ ] Implement
@@ -80,17 +80,19 @@ None new.
 ### Task 5: Pages
 **What to build:** GTK settings page, About extensions, tray Settings entry appears.
 **Files likely affected:** `src/ui/settings.rs`, `src/ui/about.rs`, `src/ui/gtk/settings_page.rs`
-**Contract scenarios:** CT-SET-11
+**Contract scenarios:** CT-SET-13
 **Dependencies:** Tasks 3, 4
 - [ ] Write failing view-model tests
 - [ ] Implement
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Reviewed 2026-12-07: all assumptions below are answered.
+All assumptions below are answered; the last one on 2026-12-24.
 
 ## Assumptions to review
 1. Assumption: Start at login is off by default — Impact: MEDIUM
    Assumption answer: Confirmed (2026-12-07).
 2. Assumption: An existing autostart entry not written by Crontray is never overwritten — Impact: LOW
    Assumption answer: Confirmed (2026-12-07).
+3. Assumption: Start at login on Linux may create the desktop's XDG autostart file, only while the option is on; it is the only exception to keeping every file under `~/.crontray/` — Impact: HIGH
+   Assumption answer: Confirmed (2026-12-24).

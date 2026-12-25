@@ -51,16 +51,21 @@ What can actually be observed on each platform, and what needs extra permissions
 ## Where Crontray keeps its data
 
 Crontray uses no database. Everything is in one owner-only directory in your
-home, `~/.crontray/` (Windows: `%USERPROFILE%\.crontray\`):
+home, `~/.crontray/` (Windows: `%USERPROFILE%\.crontray\`), except the autostart
+entry that Linux desktops need while start at login is on:
 
 | File | Purpose |
 | --- | --- |
 | `~/.crontray/history.log` | Execution history: plain text, one record per line, kept for the configured retention |
+| `~/.crontray/history-<UTC time>.log` | Only if another file replaced `history.log` while Crontray was running: that file, kept unchanged. Crontray never deletes it and retention does not apply, so remove it yourself |
 | `~/.crontray/settings.toml` | Settings |
 | `~/.crontray/logs/crontray.log` | Crontray's own diagnostic log (rotated) |
+| `~/.crontray/crontray.lock` | Empty; makes sure only one Crontray runs per user |
+| `~/.config/autostart/io.github.gddario.Crontray.desktop` | Only on Linux, and only while start at login is on |
 
 Command lines, environment values, and process output are never written to any
-of these files. To remove all Crontray data, delete `~/.crontray/`.
+of these files. To remove all Crontray data, turn off start at login,
+exit Crontray, and delete `~/.crontray/`.
 
 ## How this project is built
 

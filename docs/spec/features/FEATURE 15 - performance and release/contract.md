@@ -21,7 +21,7 @@ Feature: Performance and release
     Then resident memory at the end is within 10 % of its value after the first hour
     And the process did not crash
 
-  @CT-REL-03 @req:REQ-REL-003 @integration
+  @CT-REL-03 @req:REQ-REL-012 @integration
   Scenario: Parsers survive fuzzing
     Given a fuzz target for each untrusted-input parser
     When each target runs for 10 minutes
@@ -66,7 +66,7 @@ Feature: Performance and release
     And no autostart entry was ever created by the package
     And the user's history log and settings still exist
 
-  @CT-REL-08 @req:REQ-REL-007 @unit
+  @CT-REL-08 @req:REQ-REL-013 @unit
   Scenario: Required documentation exists
     Given the repository at the release tag
     When the documentation check runs
@@ -85,25 +85,43 @@ Feature: Performance and release
     When the release build's About information is read
     Then it shows version "1.0.0", the build target, and the commit of the tag
 
-  @CT-REL-11 @req:REQ-REL-010 @unit
-  Scenario: The license is declared everywhere
-    Given the release artifacts
-    When their metadata is inspected
-    Then each declares the project license
-    And the license files are included
+  @CT-REL-12 @req:REQ-REL-011 @unit
+  Scenario: The project ships under the MIT license
+    Given the repository and every release package
+    When their license information is inspected
+    Then each declares exactly "MIT" as the project license
+    And each includes the full MIT license text
+
+  @CT-REL-13 @req:REQ-REL-011 @unit
+  Scenario Outline: A wrong project license stops the release
+    Given one release package <problem>
+    When the release check runs
+    Then the release fails with a project license error
+
+    Examples:
+      | problem                                          |
+      | declares "MIT OR Apache-2.0"                     |
+      | declares "MIT" without the license text          |
+      | declares no project license                      |
 ```
+
+## Withdrawn identifiers
+| Identifier | Earlier meaning | Now |
+| --- | --- | --- |
+| CT-REL-11 | Any declared project license | CT-REL-12 |
 
 ## Coverage
 | Scenario | Requirements | Level | Test |
 | --- | --- | --- | --- |
 | CT-REL-01 | REQ-REL-001 | integration | `ct_rel_01_budgets` |
 | CT-REL-02 | REQ-REL-002 | integration | `ct_rel_02_soak_no_leak` |
-| CT-REL-03 | REQ-REL-003 | integration | `ct_rel_03_fuzz_clean` |
+| CT-REL-03 | REQ-REL-012 | integration | `ct_rel_03_fuzz_clean` |
 | CT-REL-04 | REQ-REL-004 | integration | `ct_rel_04_linux_packages` |
 | CT-REL-05 | REQ-REL-004 | manual | manual: Windows 11 |
 | CT-REL-06 | REQ-REL-005 | integration | `ct_rel_06_dependency_gate` |
 | CT-REL-07 | REQ-REL-006 | integration | `ct_rel_07_install_uninstall` |
-| CT-REL-08 | REQ-REL-007 | unit | `ct_rel_08_docs_exist` |
+| CT-REL-08 | REQ-REL-013 | unit | `ct_rel_08_docs_exist` |
 | CT-REL-09 | REQ-REL-008 | unit | `ct_rel_09_limitations_documented` |
 | CT-REL-10 | REQ-REL-009 | integration | `ct_rel_10_version_matches_tag` |
-| CT-REL-11 | REQ-REL-010 | unit | `ct_rel_11_license_declared` |
+| CT-REL-12 | REQ-REL-011 | unit | `ct_rel_12_mit_license_declared` |
+| CT-REL-13 | REQ-REL-011 | unit | `ct_rel_13_wrong_license_stops_release` |

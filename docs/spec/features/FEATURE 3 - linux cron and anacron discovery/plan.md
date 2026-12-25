@@ -40,9 +40,9 @@ pub trait CommandRunner: Send + Sync { async fn run(&self, cmd: AllowedCommand) 
 | `/etc/crontab`, `/etc/cron.d/*`, `/etc/cron.{hourly,daily,weekly,monthly}/` | world-readable | inotify (Event) |
 | `/etc/anacrontab`, `/var/spool/anacron/*` | world-readable [VERIFY] | inotify (Event) |
 | `/var/spool/cron/crontabs/*` (Debian), `/var/spool/cron/*` (cronie) | usually unreadable | Unavailable(PermissionRequired, hint: "run as the file owner or root") |
-| Own crontab | `/usr/bin/crontab -l` (absolute path, no shell, no args besides `-l`, 5 s timeout, 1 MiB output cap, `LC_ALL=C`, cleared environment) | Poll 60 s — no readable file to watch |
+| Own crontab | `/usr/bin/crontab -l` (absolute path, no shell, no args besides `-l`, 5 s timeout, 1 MiB output cap, `LC_ALL=C`, cleared environment) | Poll at the Feature 13 interval (default 60 s) — no readable file to watch |
 
-Poll justification (constitution §10): the spool directory is not readable or watchable by the user, and cron offers no notification. 60 s keeps idle wakeups within the budget.
+Poll justification (constitution §10): the spool directory is not readable or watchable by the user, and cron offers no notification. The default of 60 s, and the minimum setting of 30 s, keep idle wakeups within the budget.
 
 ## Dependencies
 | Crate | Why |
@@ -111,20 +111,20 @@ No cron-expression crate (ADR 0006).
 - [ ] Refactor
 
 ### Task 6: Provider, capabilities, change detection
-**What to build:** `CronProvider`/`AnacronProvider` implementing `SchedulerProvider`; watches; 60 s own-crontab poll; daemon state; capability report.
+**What to build:** `CronProvider`/`AnacronProvider` implementing `SchedulerProvider`; watches; own-crontab poll at the configured interval; daemon state; capability report.
 **Files likely affected:** `src/scheduler/linux/cron.rs`, `src/scheduler/linux/anacron.rs`, `src/scheduler/linux/mod.rs`, `tests/contract/crn_contract.rs`
-**Contract scenarios:** CT-CRN-24, CT-CRN-25, CT-CRN-27, CT-CRN-28
+**Contract scenarios:** CT-CRN-24, CT-CRN-25, CT-CRN-27, CT-CRN-28, CT-CRN-29
 **Dependencies:** Tasks 4, 5
 - [ ] Write failing contract tests with fake file system and paused Tokio time
 - [ ] Implement
 - [ ] Refactor; run the ignored real-system test on Debian/Ubuntu and Fedora; gates green
 
 ## Review checkpoint
-Confirm the 1 MiB / 64 KiB limits, the 60-second own-crontab poll, and that commented-out entries are not listed.
+The 1 MiB / 64 KiB limits, the 60-second own-crontab poll, and leaving out commented-out entries were confirmed on 2026-12-01. No open assumptions.
 
 ## Assumptions to review
 1. Assumption: The user's own crontab is polled every 60 seconds through `/usr/bin/crontab -l` because no event source exists — Impact: HIGH (only way to see personal crontabs unprivileged; uses a helper binary)
-   Assumption answer: Confirmed (2026-12-01).
+   Assumption answer: Confirmed (2026-12-01). The 60 seconds are the default of the interval setting in Feature 13.
 2. Assumption: When the cron service state cannot be determined, tasks are not marked "scheduler not running" — Impact: MEDIUM
    Assumption answer: Confirmed (2026-12-01).
 3. Assumption: Commented-out cron entries are not listed as (disabled) tasks — Impact: MEDIUM

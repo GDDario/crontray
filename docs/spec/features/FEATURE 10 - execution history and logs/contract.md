@@ -34,6 +34,18 @@ Feature: Execution history and logs
     When the history page covering 2026-02-21 is computed
     Then a row "Not monitored from 2026-02-20 22:00 to 2026-02-21 07:30 (Crontray was not running)" appears between the executions before and after it
 
+  @CT-HIS-16 @req:REQ-HIS-013 @contract
+  Scenario Outline: Gaps in history itself are not shown as missing monitoring
+    Given history has a gap at 2026-02-21T07:30Z because <cause>
+    When the history page covering 2026-02-21 is computed
+    Then a row at that time says "History incomplete" with reason "<reason>"
+    And no row says "Not monitored"
+
+    Examples:
+      | cause                          | reason               |
+      | a history line was damaged     | damaged history line |
+      | an execution could not be saved | not saved           |
+
   @CT-HIS-05 @req:REQ-HIS-004 @contract
   Scenario: A task's history includes its changes
     Given "backup" had its schedule changed on 2026-02-15
@@ -105,13 +117,25 @@ Feature: Execution history and logs
     Then a notice says history is not being saved and why
     And the 12:00Z execution of "backup" is listed and marked as not saved
 
-  @CT-HIS-13 @req:REQ-HIS-011 @integration
+  @CT-HIS-14 @req:REQ-HIS-012 @integration
   Scenario: History pages appear quickly on a full history
     Given 20 000 stored executions
     When the user scrolls to the 50th page
     Then the page appears within 200 milliseconds
     And the interface remained responsive while loading
+
+  @CT-HIS-15 @req:REQ-HIS-002 @unit
+  Scenario: A date filter covers a day of 25 hours
+    Given the local time zone is "America/New_York", where 2026-11-01 lasts 25 hours
+    And "archive" has executions that ended at 2026-11-01T04:30Z, 2026-11-02T04:30Z, and 2026-11-02T05:30Z
+    When the history is filtered to the custom range 2026-11-01 to 2026-11-01
+    Then only the executions of 2026-11-01T04:30Z and 2026-11-02T04:30Z are listed
 ```
+
+## Withdrawn identifiers
+| Identifier | Earlier meaning | Now |
+| --- | --- | --- |
+| CT-HIS-13 | Page time on 200 000 executions | CT-HIS-14 |
 
 ## Coverage
 | Scenario | Requirements | Level | Test |
@@ -128,4 +152,6 @@ Feature: Execution history and logs
 | CT-HIS-10 | REQ-HIS-008 | contract | `ct_his_10_missing_logs_explained` |
 | CT-HIS-11 | REQ-HIS-009 | contract | `ct_his_11_logs_page` |
 | CT-HIS-12 | REQ-HIS-010 | contract | `ct_his_12_unsaved_history_listed` |
-| CT-HIS-13 | REQ-HIS-011 | integration | `ct_his_13_page_latency` |
+| CT-HIS-14 | REQ-HIS-012 | integration | `ct_his_14_page_latency` |
+| CT-HIS-15 | REQ-HIS-002 | unit | `ct_his_15_date_filter_25_hour_day` |
+| CT-HIS-16 | REQ-HIS-013 | contract | `ct_his_16_history_gaps_are_not_monitoring_gaps` |

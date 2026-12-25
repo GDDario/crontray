@@ -8,7 +8,7 @@ Adds the domain core: `scheduler/models.rs`, `scheduler/traits.rs`, `scheduler/c
 
 ## Data model changes
 ```rust
-pub enum Availability<T> { Known(T), Unavailable(Unavailable) }
+pub enum Availability<T> { Known(T), NotYetKnown, Unavailable(Unavailable) }   // NotYetKnown: only values of an execution that may still arrive
 pub enum Unavailable { NotProvided, NotSupported, PermissionRequired { hint: AccessHint }, Hidden }
 
 pub struct TaskId(String);                // "<kind>:<scope>:<native key>", validated on construction
@@ -35,18 +35,24 @@ pub struct TaskExecution {
     kind: SchedulerKind, account: Availability<String>, source_os: SourceOs,
     triggered_at: Availability<UtcTimestamp>, started_at: Availability<UtcTimestamp>,
     finished_at: Availability<UtcTimestamp>, exit: Availability<ExitStatus>,
-    result: ExecutionResult, error: Availability<ErrorInfo>, evidence: Vec<Evidence>, inconsistent: bool,
+    scheduler_result: Availability<SchedulerResult> /* name or code, as reported */,
+    result: ExecutionResult, error: Availability<ErrorInfo>,
+    run: Availability<RunKey>, first_seen: UtcTimestamp, origin: Origin /* Live | Backfilled */,
+    evidence: Vec<EvidenceRef>, omitted_evidence: u32, inconsistent: bool, unexpected_termination: bool,
 }
-impl TaskExecution { pub fn duration(&self) -> Availability<Duration> }   // derived, never stored separately
+impl TaskExecution {
+    pub fn duration(&self) -> Availability<Duration>;   // derived, never stored separately
+    pub fn restore(record: ExecutionRecord) -> Result<Self, UnprovenResult>;   // history (Feature 8): same result rules as live
+}
 
 pub enum ExitStatus { Code(i32), Signal(i32), SchedulerCode(u32) }
 pub enum ExecutionResult {
     InProgress, ConfirmedSuccess(SuccessProof), Failed(FailureReason),
-    ResultUnknown(UnknownReason), Missed, Skipped(SkipReason), Stopped,
+    ResultUnknown(UnknownReason), Missed { expected_at: Availability<UtcTimestamp> }, Skipped(SkipReason), Stopped,
 }
-pub struct SuccessProof(Evidence);   // private ctor; only from evidence with kind ExitZero | SchedulerSuccess
+pub struct SuccessProof(SuccessKind);   // ExitZero | SchedulerSuccess; private ctor, only from live evidence of that kind or, in restore, from the recorded exit and scheduler_result
 pub enum FailureReason { NonZeroExit, Signal, CoreDump, Timeout, OutOfMemory, Watchdog, LaunchFailed, SchedulerReported(String) }
-pub struct Evidence { source: EvidenceSourceKind, reference: EvidenceRef, observed_at: UtcTimestamp, kind: EvidenceKind }
+pub struct Evidence { source: EvidenceSourceKind, reference: EvidenceRef, observed_at: UtcTimestamp, kind: EvidenceKind }   // of one observation; the execution keeps only the reference, which includes its source
 
 pub struct SensitiveText(String);    // Debug/Display = "<redacted>", reveal() -> &str
 pub enum PlatformMetadata { Cron(CronMeta), Anacron(AnacronMeta), Systemd(SystemdMeta), Windows(WinMeta), Mock }
@@ -56,7 +62,7 @@ pub enum Support { Event, Poll { interval: Duration }, Derived, Unavailable(Unav
 pub enum ProviderHealth { Active, Degraded { missing: Vec<Capability> }, Unavailable(Unavailable), NotInstalled }
 pub struct Discovery { tasks: Vec<ScheduledTask>, unreadable: Vec<Restriction> }
 ```
-`PlatformMetadata` variants hold only typed fields defined by Features 3/4/14/15 (empty structs now).
+`PlatformMetadata` variants hold only typed fields defined by Features 3/4/14/15 (empty structs now). `EvidenceRef` and `RunKey` get their variants in Features 7 and 14.
 
 ## Interfaces
 ```rust
@@ -131,7 +137,7 @@ All scenarios are unit tests in `scheduler/models.rs`, `scheduler/capabilities.r
 ### Task 4: Executions, results, and evidence
 **What to build:** `TaskExecution`, `ExecutionResult`, `SuccessProof`, `Evidence`, duration derivation, attribution, inconsistency flag.
 **Files likely affected:** `src/scheduler/models.rs`, `tests/compile_fail/success_proof.rs`
-**Contract scenarios:** CT-SCH-02, CT-SCH-05, CT-SCH-06, CT-SCH-07, CT-SCH-08, CT-SCH-09, CT-SCH-18
+**Contract scenarios:** CT-SCH-02, CT-SCH-05, CT-SCH-06, CT-SCH-07, CT-SCH-08, CT-SCH-09, CT-SCH-18, CT-SCH-22
 **Dependencies:** Task 3
 - [ ] Write failing tests including the property test and compile-fail test
 - [ ] Implement

@@ -62,7 +62,8 @@ src/
 │   ├── state.rs            # AppState snapshot + store (watch channel)
 │   ├── events.rs           # AppCommand (UI intents) and AppEvent (notifications to UI)
 │   ├── settings.rs         # Settings model, load/save, defaults
-│   ├── paths.rs            # Crontray directory (~/.crontray) and logs/, owner-only creation
+│   ├── paths.rs            # Crontray directory (~/.crontray) and logs/, owner-only creation, file checks
+│   ├── instance.rs         # one Crontray per user: lock file, activation
 │   └── use_cases/          # one file per application operation
 ├── tray/
 │   ├── mod.rs              # TrayController: snapshot → icon + menu; menu → AppCommand
@@ -102,7 +103,7 @@ src/
 ├── history/
 │   ├── mod.rs              # ExecutionStore port impl entry (history.log)
 │   ├── format.rs           # pure: record ⇄ line encoding, header version
-│   ├── writer.rs           # single owner task: append, pending queue
+│   ├── writer.rs           # single owner task: append, pending queue, repair
 │   ├── index.rs            # in-memory history restored from the file
 │   └── compaction.rs       # retention + atomic rewrite
 └── notifications/
@@ -277,6 +278,7 @@ are deliberately not used.
 | Execution history | `~/.crontray/history.log` | `%USERPROFILE%\.crontray\history.log` |
 | Settings | `~/.crontray/settings.toml` | `%USERPROFILE%\.crontray\settings.toml` |
 | Diagnostic log | `~/.crontray/logs/crontray.log` (rotated) | `%USERPROFILE%\.crontray\logs\crontray.log` (rotated) |
+| Single-instance lock (empty) | `~/.crontray/crontray.lock` | `%USERPROFILE%\.crontray\crontray.lock` |
 
 `~` is `$HOME`; when `$HOME` is unset or empty, the home directory from the
 user account database is used. On Windows the home is the user profile folder.

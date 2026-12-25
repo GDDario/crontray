@@ -217,6 +217,12 @@ Feature: Execution monitoring engine
     When a failure of "backup" that happened 3 hours ago is read from history
     Then the failed execution is recorded
     And no notification candidate is emitted
+
+  @CT-MON-25 @req:REQ-MON-003 @unit
+  Scenario: An older run read late does not change the task status
+    Given the latest execution of "backup" ended at 02:10Z as a confirmed success
+    When a failure of "backup" that ended at 02:01Z is read from history
+    Then the status of "backup" is still succeeded
 ```
 
 ## Coverage
@@ -246,3 +252,4 @@ Feature: Execution monitoring engine
 | CT-MON-22 | REQ-MON-015 | contract | `ct_mon_22_no_periodic_wakeups` |
 | CT-MON-23 | REQ-MON-016 | contract | `ct_mon_23_live_notification_candidates` |
 | CT-MON-24 | REQ-MON-016 | contract | `ct_mon_24_backfill_no_candidates` |
+| CT-MON-25 | REQ-MON-003 | unit | `ct_mon_25_late_older_run_keeps_status` |

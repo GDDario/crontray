@@ -23,9 +23,9 @@ KDE supports it natively; GNOME needs the AppIndicator extension.
   `gtk4-rs`, plain GTK (no libadwaita) to follow the user's GTK theme on any desktop.
 - The window is created lazily on first open and destroyed on close; the
   process stays alive in the tray.
-- Single instance via `GtkApplication` with a D-Bus application id
-  `io.github.gddario.Crontray`; a second launch activates the
-  existing instance.
+- Single instance per user through the lock file of Feature 1. `GtkApplication`
+  with the D-Bus application id `io.github.gddario.Crontray` lets a second
+  launch in the same session activate the existing instance.
 - View models are toolkit-free (`ui/*.rs`), so Windows can reuse
   them with a different view layer (decided in Features 14 and 15).
 - If no `StatusNotifierWatcher` is present, Crontray opens the dashboard

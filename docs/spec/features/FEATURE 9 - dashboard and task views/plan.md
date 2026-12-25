@@ -50,7 +50,7 @@ None new (`insta` dev-dependency for view-model snapshots).
 ### Task 1: Dashboard summary
 **What to build:** `load_dashboard` use case, period counts query, limitations.
 **Files likely affected:** `src/app/use_cases/load_dashboard.rs`, `src/history/index.rs`
-**Contract scenarios:** CT-DSH-01, CT-DSH-02, CT-DSH-03, CT-DSH-04
+**Contract scenarios:** CT-DSH-01, CT-DSH-03, CT-DSH-04, CT-DSH-18
 **Dependencies:** Features 6, 8
 - [ ] Write failing tests
 - [ ] Implement

@@ -198,9 +198,9 @@ Feature: Linux cron and anacron discovery
       | is deleted                             | removed |
       | has its job's schedule edited          | removed and a new task added |
 
-  @CT-CRN-25 @req:REQ-CRN-014 @contract @linux
+  @CT-CRN-25 @req:REQ-CRN-017 @contract @linux
   Scenario: Own crontab changes are found by the 60-second check
-    Given Crontray is monitoring cron
+    Given Crontray is monitoring cron with the default check interval
     And the own crontab contains a job line that was absent at the previous check
     When 60 seconds pass
     Then the new job is listed as an added task
@@ -221,13 +221,19 @@ Feature: Linux cron and anacron discovery
     When cron tasks are discovered
     Then the task requires attention with reason "scheduler not running"
 
-  @CT-CRN-28 @req:REQ-CRN-016 @req:REQ-CRN-014 @unit
+  @CT-CRN-28 @req:REQ-CRN-016 @req:REQ-CRN-017 @unit
   Scenario: The cron capability report is honest
-    Given the cron provider
+    Given the cron provider with the default check interval
     When its capabilities are reported
     Then system task listing is event-driven
     And own task listing is polled every 60 seconds
     And triggered, running, completed, and exit status are unavailable from definitions and attributed to an evidence source
+
+  @CT-CRN-29 @req:REQ-CRN-017 @unit
+  Scenario: The capability report shows the interval in effect
+    Given the own-crontab check interval is set to 120 seconds
+    When the capabilities of the cron provider are reported
+    Then own task listing is polled every 120 seconds
 ```
 
 ## Coverage
@@ -257,7 +263,8 @@ Feature: Linux cron and anacron discovery
 | CT-CRN-22 | REQ-CRN-011 | unit | `ct_crn_22_untrusted_symlink_skipped` |
 | CT-CRN-23 | REQ-CRN-012 | unit | `ct_crn_23_env_and_stdin_hidden` |
 | CT-CRN-24 | REQ-CRN-013 | contract | `ct_crn_24_system_file_changes` |
-| CT-CRN-25 | REQ-CRN-014 | contract | `ct_crn_25_own_crontab_poll` |
+| CT-CRN-25 | REQ-CRN-017 | contract | `ct_crn_25_own_crontab_poll` |
 | CT-CRN-26 | REQ-CRN-015 | unit | `ct_crn_26_not_installed` |
 | CT-CRN-27 | REQ-CRN-015 | unit | `ct_crn_27_stopped_service_attention` |
-| CT-CRN-28 | REQ-CRN-016, REQ-CRN-014 | unit | `ct_crn_28_capability_report` |
+| CT-CRN-28 | REQ-CRN-016, REQ-CRN-017 | unit | `ct_crn_28_capability_report` |
+| CT-CRN-29 | REQ-CRN-017 | unit | `ct_crn_29_interval_in_effect_reported` |

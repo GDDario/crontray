@@ -17,7 +17,7 @@ src/app/state.rs           # AppState gains tasks, provider health, paused/start
 src/app/events.rs          # AppCommand::{OpenPage(Page), Refresh, Exit}
 assets/icons/              # crontray-{ok,busy,failed,off}.svg + PNG 16–48
 ```
-Feature 1's zbus single-instance mechanism is replaced by `GtkApplication` (same application id); CT-FND-02/03 must stay green.
+The activation part of Feature 1's single instance moves from zbus to `GtkApplication` (same application id); its lock file stays. A second launch that has nothing to bring forward, for example from another graphical session, shows "Crontray is already running" in a small window before it exits. CT-FND-02, CT-FND-03, and CT-FND-19 must stay green.
 
 Before Feature 6 exists, the engine only performs discovery: tasks are Idle/Disabled/Attention, so red never occurs; that is correct, not a placeholder.
 
@@ -93,7 +93,7 @@ Session bus: `org.kde.StatusNotifierWatcher` (presence + `NameOwnerChanged` to d
 - [ ] Refactor
 
 ### Task 5: Window shell, task list, About
-**What to build:** `GtkApplication` (replacing Feature 1 single-instance), window with navigation, AllTasks and About pages, no-tray notice.
+**What to build:** `GtkApplication` (replacing Feature 1's zbus activation), window with navigation, AllTasks and About pages, no-tray notice.
 **Files likely affected:** `src/ui/*`, `src/ui/gtk/*`, `src/app/mod.rs`
 **Contract scenarios:** CT-TRY-10, CT-TRY-11, CT-TRY-16, CT-TRY-17
 **Dependencies:** Task 4

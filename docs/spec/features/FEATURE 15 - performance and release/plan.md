@@ -53,7 +53,7 @@ Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`,
 **What to build:** Fuzz targets for every untrusted-input parser.
 **Files likely affected:** `fuzz/*`
 **Contract scenarios:** CT-REL-03
-**Dependencies:** Features 3, 4, 7, 14, 15
+**Dependencies:** Features 3, 4, 7, 8, 14
 - [ ] Add targets and seed corpora from fixtures
 - [ ] Run 10 minutes each; fix findings with regression tests
 - [ ] Add the scheduled CI job
@@ -77,9 +77,9 @@ Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`,
 - [ ] Verify on Windows 11
 
 ### Task 5: Release pipeline
-**What to build:** Tag-triggered workflow, deny, SBOM, checksums, version embedding, release gate.
+**What to build:** Tag-triggered workflow, deny, SBOM, checksums, version embedding, release gate, license check.
 **Files likely affected:** `.github/workflows/release.yml`, `build.rs`, `deny.toml`
-**Contract scenarios:** CT-REL-06, CT-REL-10
+**Contract scenarios:** CT-REL-06, CT-REL-10, CT-REL-12, CT-REL-13
 **Dependencies:** Tasks 3, 4
 - [ ] Write a dry-run test release with a deliberately disallowed dependency and confirm it fails
 - [ ] Implement
@@ -88,8 +88,8 @@ Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`,
 ### Task 6: Documentation
 **What to build:** All guides and README update; limitation coverage check.
 **Files likely affected:** `README.md`, `docs/guides/*`
-**Contract scenarios:** CT-REL-08, CT-REL-09, CT-REL-11
-**Dependencies:** Features 1–15
+**Contract scenarios:** CT-REL-08, CT-REL-09
+**Dependencies:** Features 1–14
 - [ ] Write the failing documentation check
 - [ ] Write the guides
 - [ ] Review with a user who did not build Crontray

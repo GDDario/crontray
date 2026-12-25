@@ -5,7 +5,7 @@ This contract proves the settings model, validation, live application and saving
 ```gherkin
 Feature: Settings and about
 
-  @CT-SET-01 @req:REQ-SET-001 @unit
+  @CT-SET-12 @req:REQ-SET-009 @unit
   Scenario: Defaults are as specified
     Given no settings file exists
     When settings are loaded
@@ -13,7 +13,7 @@ Feature: Settings and about
 
   @CT-SET-02 @req:REQ-SET-002 @unit
   Scenario Outline: Out-of-range values are rejected
-    Given retention is 90 days and the own-crontab interval is 60 seconds
+    Given retention is 90 days, maximum executions 20 000, and the own-crontab interval 60 seconds
     When the user sets <setting> to <value>
     Then the change is rejected with a message naming the range <range>
     And the previous value stays in effect
@@ -21,6 +21,7 @@ Feature: Settings and about
     Examples:
       | setting               | value | range       |
       | retention days        | 0     | 1–3 650     |
+      | maximum executions    | 20 001 | 1 000–20 000 |
       | own-crontab interval  | 5     | 30–600      |
 
   @CT-SET-03 @req:REQ-SET-003 @contract
@@ -39,7 +40,7 @@ Feature: Settings and about
 
   @CT-SET-05 @req:REQ-SET-004 @contract
   Scenario: Lowering retention states the impact before removing
-    Given 3 400 stored executions are older than 30 days and retention is 90 days
+    Given 3 400 stored executions are older than 30 days, none of them always kept, and retention is 90 days
     When the user sets retention to 30 days
     Then a confirmation says 3 400 executions will be removed
     And nothing is removed until the user confirms
@@ -80,18 +81,37 @@ Feature: Settings and about
     Then retention is 90 days
     And the settings file still contains "future_option = 7"
 
-  @CT-SET-11 @req:REQ-SET-008 @unit
+  @CT-SET-13 @req:REQ-SET-010 @unit
   Scenario: About shows where data is kept
     Given the home directory is "/home/ana"
     When the About page is prepared
     Then it shows "/home/ana/.crontray/history.log", "/home/ana/.crontray/settings.toml", and "/home/ana/.crontray/logs/crontray.log"
     And it links to the documentation
+
+  @CT-SET-14 @req:REQ-SET-006 @contract @linux
+  Scenario: Disabling start at login removes the autostart entry
+    Given start at login is on and the user's autostart directory also has an entry of another program
+    When the user disables start at login
+    Then the autostart directory has no Crontray entry
+    And the entry of the other program is unchanged
+
+  @CT-SET-15 @req:REQ-SET-004 @contract
+  Scenario: One confirmation is enough to lower retention
+    Given a confirmation says 3 400 executions will be removed
+    And another execution has finished since
+    When the user confirms
+    Then the 3 400 executions are removed without another question
 ```
+
+## Withdrawn identifiers
+| Identifier | Earlier meaning | Now |
+| --- | --- | --- |
+| CT-SET-01 | Default of 200 000 executions | CT-SET-12 |
+| CT-SET-11 | Separate directories in About | CT-SET-13 |
 
 ## Coverage
 | Scenario | Requirements | Level | Test |
 | --- | --- | --- | --- |
-| CT-SET-01 | REQ-SET-001 | unit | `ct_set_01_defaults` |
 | CT-SET-02 | REQ-SET-002 | unit | `ct_set_02_out_of_range_rejected` |
 | CT-SET-03 | REQ-SET-003 | contract | `ct_set_03_apply_and_save` |
 | CT-SET-04 | REQ-SET-003 | contract | `ct_set_04_failed_save_reported` |
@@ -101,4 +121,7 @@ Feature: Settings and about
 | CT-SET-08 | REQ-SET-006 | contract | `ct_set_08_autostart_created` |
 | CT-SET-09 | REQ-SET-006 | contract | `ct_set_09_foreign_autostart_untouched` |
 | CT-SET-10 | REQ-SET-007 | unit | `ct_set_10_reset_keeps_unknown` |
-| CT-SET-11 | REQ-SET-008 | unit | `ct_set_11_about_paths` |
+| CT-SET-12 | REQ-SET-009 | unit | `ct_set_12_defaults` |
+| CT-SET-13 | REQ-SET-010 | unit | `ct_set_13_about_paths` |
+| CT-SET-14 | REQ-SET-006 | contract | `ct_set_14_autostart_removed` |
+| CT-SET-15 | REQ-SET-004 | contract | `ct_set_15_one_confirmation` |

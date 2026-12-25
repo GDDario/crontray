@@ -18,11 +18,12 @@ Effects are applied by the engine through ports: `ExecutionStore` (Feature 8; an
 ## Data model changes
 - `SchedulerEvent` gains `HostActivity(Boot|Suspend|Resume, at)`, `EvidenceAvailability(source, Support)`, `QueueOverflow(kind)`.
 - `ExecutionObservation { kind: Triggered|Started|Finished { exit, scheduler_result }|Missed|Skipped(reason), task_ref: Attribution, run_key: Option<RunKey>, at: UtcTimestamp, evidence: Evidence, observed_live: bool }`
-- `MonitoringGap { scope: All|Integration(kind), from, to: Option<_>, cause: NotRunning|Paused|SourceUnavailable|Overflow|CursorLost }`
+- `MonitoringGap { id: GapId, scope: All|Integration(kind)|History, from, to: Option<_>, cause: NotRunning|Paused|SourceUnavailable|Overflow|CursorLost|NotSaved|DamagedLine, task: Option<TaskId> }`
 - `TaskChange { task_id, at, change: Added|Removed|Changed(BTreeSet<ChangedAspect>) }`
 - `Acknowledgement { execution_id, at }`
 - `ObservationCoverage { triggered, running, completed, exit_status, confirmed_success: Support }`
 - `Effect::{RecordExecution, RecordTaskChange, RecordGap, RecordAck, NotifyCandidate(Candidate), ScheduleCheck(at, TaskId), Publish}`
+- The record effects of one intake batch go to the store together with the source position the batch leads to (Feature 8). After a queue overflow, the gap is recorded before any later position of that integration.
 
 ## Interfaces
 ```rust
@@ -62,7 +63,7 @@ None new.
 ### Task 2: Task status and acknowledgement
 **What to build:** REQ-MON-003 derivation; acknowledgement.
 **Files likely affected:** `src/monitor/status.rs`, `src/monitor/reducer.rs`
-**Contract scenarios:** CT-MON-05, CT-MON-18
+**Contract scenarios:** CT-MON-05, CT-MON-18, CT-MON-25
 **Dependencies:** Task 1
 - [ ] Write failing tests
 - [ ] Implement

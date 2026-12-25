@@ -27,9 +27,14 @@ Discovery and definition-change detection only. Execution evidence (started, fin
 11. REQ-CRN-011: Symbolic links in cron directories MUST be followed only when the target is a regular file owned by the account that the file's location requires (root for system locations); otherwise the entry is reported as skipped with the reason, and the target's content is never displayed.
 12. REQ-CRN-012: Environment assignments in crontabs MUST be recorded by name only. Standard input text after an unescaped percent sign MUST be treated as part of the hidden command and never shown separately.
 13. REQ-CRN-013: Changes to system crontab, drop-in, periodic, and anacron files MUST be detected by file-system events and reflected as added, removed, or changed tasks within 2 seconds.
-14. REQ-CRN-014: Changes to the user's own crontab MUST be detected by comparing its fingerprint at a fixed interval of 60 seconds, because no event source exists for it; the interval and reason MUST appear in the capability report.
 15. REQ-CRN-015: When no cron implementation is installed, the cron provider MUST report "not installed". When it is installed but its service is not running, cron tasks MUST be marked as requiring attention with reason "scheduler not running".
 16. REQ-CRN-016: The cron provider's capability report MUST state that execution events are not available from cron definitions and are supplied by an evidence source when available.
+17. REQ-CRN-017: Changes to the user's own crontab MUST be detected by comparing its fingerprint at the interval set in Feature 13 (default 60 seconds), because no event source exists for it; the interval in effect and the reason MUST appear in the capability report.
+
+## Withdrawn identifiers
+| Identifier | Earlier meaning | Now |
+| --- | --- | --- |
+| REQ-CRN-014 | A fixed 60-second check | REQ-CRN-017 |
 
 ## Business rules
 - **Line grammar (owner: cron schedule parser).** System-format lines have six leading fields (five time + user); user-format lines have five. Environment lines are `NAME=value` with optional quotes and spaces around `=`.
@@ -66,6 +71,6 @@ Discovery and definition-change detection only. Execution evidence (started, fin
 | REQ-CRN-011 | CT-CRN-22 |
 | REQ-CRN-012 | CT-CRN-23 |
 | REQ-CRN-013 | CT-CRN-24 |
-| REQ-CRN-014 | CT-CRN-25, CT-CRN-28 |
 | REQ-CRN-015 | CT-CRN-26, CT-CRN-27 |
 | REQ-CRN-016 | CT-CRN-28 |
+| REQ-CRN-017 | CT-CRN-25, CT-CRN-28, CT-CRN-29 |

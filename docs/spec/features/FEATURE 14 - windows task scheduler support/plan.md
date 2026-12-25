@@ -109,7 +109,7 @@ Poll justification: without the operational channel Task Scheduler offers no cha
 - [ ] Refactor
 
 ### Task 6: Tray, toasts, storage, autostart
-**What to build:** Windows tray binding, toast notifier with activation, per-user ACLs, HKCU Run entry, UI per ADR 0007.
+**What to build:** Windows tray binding, toast notifier with activation, per-user ACLs including the file checks of REQ-FND-016, HKCU Run entry, UI per ADR 0007.
 **Files likely affected:** `src/tray/windows.rs`, `src/notifications/windows.rs`, `src/app/paths.rs`, `src/app/autostart.rs`
 **Contract scenarios:** CT-WIN-10, CT-WIN-11, CT-WIN-12, CT-WIN-13
 **Dependencies:** Task 5

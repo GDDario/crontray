@@ -39,15 +39,17 @@ administrative operations in its first release.
 | Symlink in a watched directory points to a sensitive file | Do not follow symlinks outside the scheduler's directories; never display content of non-scheduler files | REQ-CRN-011 |
 | Crontray executes a scheduled command | No code path spawns commands from task data; only fixed allow-listed binaries with fixed arguments (`crontab -l`) via absolute paths, no shell | REQ-PRM-001, REQ-PRM-002 |
 | Silent privilege elevation | No setuid, no polkit actions, no `sudo`/`pkexec`/UAC in v1; restrictions explained instead | REQ-PRM-003 |
-| Another local user reads Crontray's history log or diagnostic log | Owner-only directories and files, checked at startup | REQ-FND-004 |
-| Record injection via task names (a name containing a newline or `result=…` forges a history record or field) | Every value escaped by one encoder; property test that no encoded value contains a line break; reader skips unreadable lines | REQ-PER-006, REQ-PER-008 |
-| Damaged or hand-edited history log misreported as real executions | Unreadable lines skipped and counted, never guessed; unsupported files left untouched and reported | REQ-PER-007, REQ-PER-008 |
+| Another local user reads Crontray's history log or diagnostic log | Owner-only directories and files, checked before use; links and foreign files are not used | REQ-FND-004, REQ-FND-016 |
+| Record injection via task names (a name containing a newline or `result=…` forges a history record or field) | Every value escaped by one encoder; property test that no encoded value contains a line break; reader skips unreadable lines | REQ-PER-017, REQ-PER-019 |
+| Damaged or hand-edited history log misreported as real executions | Per-line checksum; unreadable lines skipped, counted, and shown as gaps, never guessed; a skipped line never leaves a false success; unsupported files left untouched and reported | REQ-PER-018, REQ-PER-019, REQ-PER-020 |
 | Tray menu or notification text injection (markup) | Escape or plain-text all external strings rendered in tray, notifications, and GTK labels | REQ-TRY-009, REQ-NTF-007 |
 | Misleading monitoring hides a real failure | Truthfulness rules; degraded monitoring always visible | Constitution §4 |
 | Vulnerable or malicious dependency | `cargo deny` advisories/licenses/sources, lockfile committed, minimal dependency set | REQ-REL-005 |
 
 ## Residual risks (accepted)
 
+* Line checksums detect accidental damage only. A deleted line, or an edit that
+  recomputes the checksum, is not detected.
 * Malware running as the same OS user can read everything Crontray can read
   and can tamper with its history log; Crontray cannot defend a compromised
   account.

@@ -26,7 +26,8 @@ This project follows Spec-Driven Development with contract-driven TDD.
 - GTK4 (Linux windows), StatusNotifierItem (Linux tray)
 - Tokio, zbus, tracing
 - Plain-text history log file (`~/.crontray/history.log`); no database; all
-  Crontray files under `~/.crontray/`, never XDG directories
+  Crontray files under `~/.crontray/`, never XDG directories, except the
+  desktop autostart entry while start at login is on
 - Native Windows APIs for the Windows adapters
 
 ## Commands

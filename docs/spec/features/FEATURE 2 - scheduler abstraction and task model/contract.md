@@ -81,6 +81,13 @@ Feature: Scheduler abstraction and task model
     Then the duration is unavailable with reason "not provided"
     And the duration is not zero
 
+  @CT-SCH-22 @req:REQ-SCH-016 @req:REQ-SCH-005 @unit
+  Scenario: The end of a run in progress is not known yet
+    Given an execution of "backup" that started at 02:00:01Z and has not finished
+    When its end and duration are inspected
+    Then both are not known yet
+    And neither is unavailable
+
   @CT-SCH-10 @req:REQ-SCH-006 @unit
   Scenario: Task identity is stable across discoveries
     Given the cron entry "15 3 * * * /usr/local/bin/sync --token=abc" in "/etc/cron.d/sync"
@@ -203,3 +210,4 @@ Feature: Scheduler abstraction and task model
 | CT-SCH-19 | REQ-SCH-013 | unit | `ct_sch_19_utc_with_schedule_zone` |
 | CT-SCH-20 | REQ-SCH-014 | contract | `ct_sch_20_mock_replays_script` |
 | CT-SCH-21 | REQ-SCH-014 | unit | `ct_sch_21_mock_excluded_from_release` |
+| CT-SCH-22 | REQ-SCH-016, REQ-SCH-005 | unit | `ct_sch_22_end_not_known_yet` |

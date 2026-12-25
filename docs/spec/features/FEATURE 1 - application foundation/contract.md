@@ -12,7 +12,7 @@ Feature: Application foundation
     Then a library exposing the application entry point is produced
     And an executable named crontray is produced
 
-  @CT-FND-02 @req:REQ-FND-002 @contract @linux
+  @CT-FND-02 @req:REQ-FND-014 @contract @linux
   Scenario: A second launch hands control to the running instance
     Given Crontray is running in the current session
     When Crontray is launched again in the same session
@@ -20,14 +20,14 @@ Feature: Application foundation
     And the second process exits with status 0 within 2 seconds
     And exactly one Crontray instance remains running
 
-  @CT-FND-03 @req:REQ-FND-002 @contract @linux
+  @CT-FND-03 @req:REQ-FND-014 @contract @linux
   Scenario: Simultaneous launches leave exactly one instance
     Given no Crontray instance is running in the session
     When two Crontray processes are started at the same moment
     Then exactly one instance remains running after 2 seconds
     And the other process has exited with status 0
 
-  @CT-FND-04 @req:REQ-FND-003 @req:REQ-FND-004 @unit
+  @CT-FND-21 @req:REQ-FND-015 @req:REQ-FND-004 @unit
   Scenario: Missing directories are created private to the user
     Given the home directory is "/home/ana" and "/home/ana/.crontray" does not exist
     When Crontray starts
@@ -51,7 +51,7 @@ Feature: Application foundation
     And a "permissions could not be repaired" warning naming the Crontray directory is recorded
     And startup continues
 
-  @CT-FND-07 @req:REQ-FND-005 @unit
+  @CT-FND-25 @req:REQ-FND-017 @unit
   Scenario: Diagnostic logs stay within their size bound
     Given the log directory already holds 3 full log files of 5 MiB
     When another 6 MiB of diagnostic events are written
@@ -59,7 +59,7 @@ Feature: Application foundation
     And no log file exceeds 5 MiB
     And the log files total at most 15 MiB
 
-  @CT-FND-08 @req:REQ-FND-005 @unit
+  @CT-FND-08 @req:REQ-FND-017 @unit
   Scenario Outline: The log level follows the documented precedence
     Given the settings file sets the log level to "<file>"
     And the log level environment override is "<env>"
@@ -80,7 +80,7 @@ Feature: Application foundation
     Then the check fails and names the file and line
     And a source file whose log calls use fixed messages and allowed fields passes the check
 
-  @CT-FND-10 @req:REQ-FND-007 @contract
+  @CT-FND-10 @req:REQ-FND-018 @contract
   Scenario: Exit stops everything promptly
     Given Crontray is running with background work in progress
     When the user chooses Exit
@@ -146,21 +146,93 @@ Feature: Application foundation
     Then the process exits with a non-zero status
     And standard error explains that no data location is available
     And no directory or file has been created
+
+  @CT-FND-19 @req:REQ-FND-014 @contract @linux
+  Scenario: A launch from another graphical session does not start a second Crontray
+    Given Crontray is running in one graphical session of "ana"
+    When "ana" launches Crontray in a second graphical session
+    Then the second process reports that Crontray is already running
+    And it exits with status 0 within 2 seconds
+    And the first Crontray keeps running
+
+  @CT-FND-20 @req:REQ-FND-014 @contract
+  Scenario: A crash does not block the next launch
+    Given Crontray was killed without a chance to clean up
+    When Crontray is launched
+    Then it runs as the only instance
+
+  @CT-FND-28 @req:REQ-FND-013 @unit
+  Scenario: A file in place of the Crontray directory stops startup
+    Given "/home/ana/.crontray" is a regular file
+    When Crontray starts
+    Then the process exits with a nonzero status
+    And standard error names "/home/ana/.crontray"
+    And that file is unchanged
+
+  @CT-FND-22 @req:REQ-FND-016 @unit
+  Scenario: An existing file with broad permissions is made private before use
+    Given the diagnostic log is owned by the current user and readable by everyone
+    When Crontray starts
+    Then the diagnostic log is readable and writable only by the current user
+    And a "permissions were too broad" warning naming the diagnostic log is recorded
+
+  @CT-FND-23 @req:REQ-FND-016 @unit
+  Scenario Outline: A file that is not safely Crontray's own is not used
+    Given the diagnostic log is <object>
+    When Crontray starts
+    Then the content and permissions of that file are unchanged
+    And a warning naming the diagnostic log is recorded
+    And startup continues
+
+    Examples:
+      | object                                |
+      | a link to another file of the user    |
+      | a file owned by another user          |
+
+  @CT-FND-24 @req:REQ-FND-016 @unit
+  Scenario: A linked settings file is followed when the user owns its target
+    Given the settings file is a link to "/home/ana/dotfiles/crontray.toml", owned by the current user, with log level "debug"
+    When Crontray starts
+    Then the effective log level is "debug"
+    And the settings file is still that link
+
+  @CT-FND-26 @req:REQ-FND-018 @contract
+  Scenario Outline: Waiting history is saved at exit
+    Given a finished execution of "backup" is waiting to be saved and the disk is writable
+    When <request>
+    Then the execution is in the history log
+    And the process ends with status 0
+
+    Examples:
+      | request                        |
+      | the user chooses Exit          |
+      | a termination signal arrives   |
+
+  @CT-FND-27 @req:REQ-FND-018 @contract
+  Scenario: Unsaved history is reported at exit
+    Given a finished execution of "backup" cannot be saved because the disk is full
+    When the user chooses Exit
+    Then the process ends within 3 seconds with a nonzero status
+    And standard error says that history was not saved
 ```
+
+## Withdrawn identifiers
+| Identifier | Earlier meaning | Now |
+| --- | --- | --- |
+| CT-FND-04 | Creation of three separate directories | CT-FND-21 |
+| CT-FND-07 | Diagnostic logs of 5 files | CT-FND-25 |
 
 ## Coverage
 | Scenario | Requirements | Level | Test |
 | --- | --- | --- | --- |
 | CT-FND-01 | REQ-FND-001 | unit | `ct_fnd_01_library_and_binary_build` |
-| CT-FND-02 | REQ-FND-002 | contract | `ct_fnd_02_second_launch_hands_off` |
-| CT-FND-03 | REQ-FND-002 | contract | `ct_fnd_03_simultaneous_launches_single_survivor` |
-| CT-FND-04 | REQ-FND-003, REQ-FND-004 | unit | `ct_fnd_04_missing_dirs_created_private` |
+| CT-FND-02 | REQ-FND-014 | contract | `ct_fnd_02_second_launch_hands_off` |
+| CT-FND-03 | REQ-FND-014 | contract | `ct_fnd_03_simultaneous_launches_single_survivor` |
 | CT-FND-05 | REQ-FND-004 | unit | `ct_fnd_05_broad_owned_dir_tightened` |
 | CT-FND-06 | REQ-FND-004 | unit | `ct_fnd_06_foreign_dir_untouched` |
-| CT-FND-07 | REQ-FND-005 | unit | `ct_fnd_07_log_rotation_bounded` |
-| CT-FND-08 | REQ-FND-005 | unit | `ct_fnd_08_log_level_precedence` |
+| CT-FND-08 | REQ-FND-017 | unit | `ct_fnd_08_log_level_precedence` |
 | CT-FND-09 | REQ-FND-006 | unit | `ct_fnd_09_logging_hygiene_detects_interpolation` |
-| CT-FND-10 | REQ-FND-007 | contract | `ct_fnd_10_exit_within_three_seconds` |
+| CT-FND-10 | REQ-FND-018 | contract | `ct_fnd_10_exit_within_three_seconds` |
 | CT-FND-11 | REQ-FND-008 | unit | `ct_fnd_11_missing_settings_defaults` |
 | CT-FND-12 | REQ-FND-008 | unit | `ct_fnd_12_invalid_settings_untouched` |
 | CT-FND-13 | REQ-FND-008 | unit | `ct_fnd_13_save_preserves_unknown_keys` |
@@ -169,3 +241,13 @@ Feature: Application foundation
 | CT-FND-16 | REQ-FND-011 | unit | `ct_fnd_16_unbound_scenario_detected` |
 | CT-FND-17 | REQ-FND-012 | manual | manual: GitHub Actions |
 | CT-FND-18 | REQ-FND-013 | contract | `ct_fnd_18_no_data_location_fails_cleanly` |
+| CT-FND-19 | REQ-FND-014 | contract | `ct_fnd_19_other_session_reports_and_closes` |
+| CT-FND-20 | REQ-FND-014 | contract | `ct_fnd_20_crash_does_not_block_launch` |
+| CT-FND-21 | REQ-FND-015, REQ-FND-004 | unit | `ct_fnd_21_missing_dirs_created_private` |
+| CT-FND-22 | REQ-FND-016 | unit | `ct_fnd_22_broad_file_tightened` |
+| CT-FND-23 | REQ-FND-016 | unit | `ct_fnd_23_unsafe_file_not_used` |
+| CT-FND-24 | REQ-FND-016 | unit | `ct_fnd_24_linked_settings_followed` |
+| CT-FND-25 | REQ-FND-017 | unit | `ct_fnd_25_log_rotation_bounded` |
+| CT-FND-26 | REQ-FND-018 | contract | `ct_fnd_26_waiting_history_saved_at_exit` |
+| CT-FND-27 | REQ-FND-018 | contract | `ct_fnd_27_unsaved_history_reported` |
+| CT-FND-28 | REQ-FND-013 | unit | `ct_fnd_28_file_in_place_of_directory` |

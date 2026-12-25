@@ -165,8 +165,10 @@ Validation MUST NOT be duplicated across layers without a concrete reason.
 ## 7. Stored History and Settings
 
 Crontray stores no database. What it keeps on disk is limited to its own
-history log, settings, and diagnostic log, all inside `~/.crontray/`
-(`architecture.md` §10). It never writes to scheduler definitions.
+history log, settings, diagnostic log, and instance lock, all inside
+`~/.crontray/` (`architecture.md` §10). The one exception is the desktop's
+autostart entry on Linux, only while start at login is on. Crontray never
+writes to scheduler definitions.
 
 The history log format MUST be versioned in its header line. A format change
 MUST bump the version and keep a reader for every earlier version.
@@ -237,7 +239,7 @@ Abstractions MUST solve an existing problem rather than a hypothetical future
 requirement.
 
 New dependencies MUST justify their build, security, and maintenance cost
-(`conventions.md` §19).
+(`conventions.md` §11).
 
 ---
 

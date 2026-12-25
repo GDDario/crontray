@@ -21,7 +21,7 @@ Execution evidence on Linux: systemd service lifecycle from the service manager,
 5. REQ-LXE-005: Cron runs MUST be attributed to the discovered entry with the same account and command text. Several matching entries MUST give ambiguous attribution. A run for an account whose crontab is not readable MUST be recorded against an observed-only task for that account and command fingerprint, labelled as known only from the log.
 6. REQ-LXE-006: Anacron job start and end records MUST produce observations for the anacron task with that job identifier; an exit status MUST be attached only when logged.
 7. REQ-LXE-007: Runs of periodic directories executed as one batch MUST be attributed to the directory's batch run, and each script task in that directory MUST state that its individual runs are not observable.
-8. REQ-LXE-008: On start, history MUST be read from the journal from the last saved position of each evidence source, or for the last 7 days on first start, as backfill (not live).
+8. REQ-LXE-008: On start, history MUST be read from the journal from shortly before the last saved position of each evidence source (REQ-PER-027), or for the last 7 days on first start, as backfill (not live).
 9. REQ-LXE-009: When the saved position no longer exists in the journal (rotated or vacuumed), reading MUST continue from the first entry after the last known time, and a monitoring gap MUST be recorded for the unreadable interval.
 10. REQ-LXE-010: Following the journal MUST be event-driven (wake on new entries) and MUST NOT poll on a timer.
 11. REQ-LXE-011: When the system journal is not readable by the user, cron and anacron execution evidence and systemd history before Crontray started MUST be reported unavailable with reason "permission required" and the hint to join the journal reader group of the distribution (named per distribution); live systemd service evidence MUST still work.
@@ -34,6 +34,7 @@ Execution evidence on Linux: systemd service lifecycle from the service manager,
 - **Cron run identity.** Child PID + boot id + start time. PAM session lines and end records are matched by PID within the same boot.
 - **systemd run identity.** `InvocationID`; when absent, unit + `ExecMainStartTimestamp`.
 - **Group hint (owner: distribution detector).** Debian/Ubuntu: `systemd-journal` or `adm`; Fedora/RHEL: `systemd-journal` or `wheel`; Arch: `systemd-journal` or `wheel` [VERIFY]; after joining, a new login is required.
+- **Saved position (owner: Feature 8).** After a start, reading begins shortly before the last saved position (REQ-PER-027); entries already in history are ignored.
 - **Live vs backfill.** Entries older than 5 minutes when read are backfill (Feature 6 rule).
 
 ## Edge cases

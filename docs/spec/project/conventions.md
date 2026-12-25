@@ -390,7 +390,7 @@ begins, and the `#[ignore]`d integration suites on matching runners.
 <type>[optional scope]: <description> [#issue-number]
 ```
 
-Scopes follow modules (`cron`, `systemd`, `tray`, `monitor`, `db`, `ui`,
+Scopes follow modules (`cron`, `systemd`, `tray`, `monitor`, `history`, `ui`,
 `docs`). When the branch name starts with `<category>/<number>-`, append
 `#<number>` to every subject on that branch. If no issue is known, omit it
 rather than inventing one. An explicit user instruction about the message

@@ -14,7 +14,7 @@ Overall status aggregation, the tray icon and tooltip, the tray menu, a main-win
 
 ## Requirements
 1. REQ-TRY-001: The overall status MUST be exactly one of gray, red, yellow, or green, decided in this order: gray when monitoring is paused by the user, when Crontray is still starting, or when no scheduler integration is active or degraded; red when at least one task's latest concluded execution failed and has not been acknowledged; yellow when at least one task is running or requires attention; green otherwise.
-2. REQ-TRY-002: Degraded monitoring (some capability unavailable) MUST NOT change the color by itself [ASSUMPTION], but MUST always be stated in the tooltip and the menu summary.
+2. REQ-TRY-002: Degraded monitoring (some capability unavailable) MUST NOT change the color by itself, but MUST always be stated in the tooltip and the menu summary.
 3. REQ-TRY-003: Each status MUST have a distinct icon shape in addition to its color: green with a check mark, yellow with a clock/dot mark, red with a cross mark, gray with a dash mark. Icons MUST render sharply at 16, 22, 24, 32, and 48 pixels.
 4. REQ-TRY-004: The tooltip MUST state the overall status in words, the counts of failed, running, and attention tasks when non-zero, and every degraded or unavailable scheduler integration by name.
 5. REQ-TRY-005: The icon and tooltip MUST update within 1 second of a change of overall status, and MUST NOT be re-sent to the panel when nothing visible changed.
@@ -25,7 +25,7 @@ Overall status aggregation, the tray icon and tooltip, the tray menu, a main-win
 10. REQ-TRY-010: When no tray host is available at startup, Crontray MUST open the main window and show a persistent notice explaining that no compatible tray area was found and how to add one on XFCE and GNOME. When a tray host appears later, the icon MUST be registered without restarting.
 11. REQ-TRY-011: The "All scheduled tasks" page MUST list every discovered task with name, scheduler kind, scope/owner, schedule, next run, last run, and status, using local time and the unavailable-value labels; it MUST show the places discovery could not read.
 12. REQ-TRY-012: The About page MUST show the product name, version, license, build target, and the list of scheduler integrations with their health.
-13. REQ-TRY-013: The tray and window MUST work on XFCE 4.18 or newer with the Status Tray plugin, KDE Plasma 6, and GNOME with an AppIndicator/StatusNotifierItem extension [ASSUMPTION: minimum versions]. This is the initial verified set, not a preference order; further desktops are added to this list as they are verified (backlog DEF-06).
+13. REQ-TRY-013: The tray and window MUST work on XFCE 4.18 or newer with the Status Tray plugin, KDE Plasma 6, and GNOME with an AppIndicator/StatusNotifierItem extension. This is the initial verified set, not a preference order; further desktops are added to this list as they are verified (backlog DEF-06).
 
 ## Business rules
 - **Overall status (owner: `OverallStatus::derive`)** is a pure function of task statuses, unacknowledged failures, provider health, and the paused/starting flags. Nothing else may compute it.

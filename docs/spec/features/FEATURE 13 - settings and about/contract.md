@@ -9,7 +9,7 @@ Feature: Settings and about
   Scenario: Defaults are as specified
     Given no settings file exists
     When settings are loaded
-    Then retention is 90 days, maximum executions 200 000, all notification types on, own-crontab interval 60 seconds, monitoring not paused, and start at login off
+    Then retention is 90 days, maximum executions 20 000, all notification types on, own-crontab interval 60 seconds, monitoring not paused, and start at login off
 
   @CT-SET-02 @req:REQ-SET-002 @unit
   Scenario Outline: Out-of-range values are rejected
@@ -82,9 +82,9 @@ Feature: Settings and about
 
   @CT-SET-11 @req:REQ-SET-008 @unit
   Scenario: About shows where data is kept
-    Given the data directory is "/home/ana/.local/share/crontray"
+    Given the home directory is "/home/ana"
     When the About page is prepared
-    Then it shows the data, settings, and log directory paths
+    Then it shows "/home/ana/.crontray/history.log", "/home/ana/.crontray/settings.toml", and "/home/ana/.crontray/logs/crontray.log"
     And it links to the documentation
 ```
 

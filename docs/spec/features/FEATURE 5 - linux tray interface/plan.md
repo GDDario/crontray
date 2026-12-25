@@ -42,7 +42,7 @@ Session bus: `org.kde.StatusNotifierWatcher` (presence + `NameOwnerChanged` to d
 | --- | --- |
 | `ksni` | SNI + dbusmenu over zbus (ADR 0003) |
 | `gtk4` | Linux window toolkit mandated by the brief |
-| `resvg` (build-time only, via `build.rs`) [ASSUMPTION] | Render SVG icons to PNG sizes so pixmaps exist when the icon theme path is not honored |
+| `resvg` (build-time only, via `build.rs`) | Render SVG icons to PNG sizes so pixmaps exist when the icon theme path is not honored |
 
 ## Testing strategy
 - Unit: `derive` (table + property: never green when a failed unacknowledged task exists), `icon_for`, `build_menu`, tooltip text, view models.
@@ -112,19 +112,19 @@ Session bus: `org.kde.StatusNotifierWatcher` (presence + `NameOwnerChanged` to d
 - [ ] Panel restart re-registers icon
 
 ## Review checkpoint
-Confirm that degraded monitoring keeps the color unchanged, and the desktop/version matrix, before Task 1.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Degraded monitoring does not change the tray color; it is always stated in tooltip and menu — Impact: HIGH (otherwise users without journal access see permanent yellow)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: Menu entries for pages not yet delivered are omitted — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Supported desktops are XFCE 4.18+, KDE Plasma 6, GNOME with an SNI extension — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: SVG icons are rendered to PNG at build time with `resvg` — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07), on the condition of better performance: met, because no SVG is rendered while the application runs.
 5. Assumption: A failure clears from red when the task's next concluded execution succeeds, without acknowledgement — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 
 ## Verification log
 | Date | Environment | Result |

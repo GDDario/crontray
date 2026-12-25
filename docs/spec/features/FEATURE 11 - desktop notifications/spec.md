@@ -15,9 +15,9 @@ Notification policy (which candidates become notifications), preferences per eve
 
 ## Requirements
 1. REQ-NTF-001: Notification candidates from the engine (Feature 6) of type failure, unexpected termination, missed run, and scheduler error MUST be shown as desktop notifications when their type is enabled in preferences.
-2. REQ-NTF-002: Each event type MUST be enabled or disabled independently. Defaults: failure on, unexpected termination on, missed run on, scheduler error on [ASSUMPTION]. Individual tasks MAY be muted from task detail [ASSUMPTION]; muted tasks produce no task notifications.
+2. REQ-NTF-002: Each event type MUST be enabled or disabled independently. Defaults: failure on, unexpected termination on, missed run on, scheduler error on. Individual tasks MAY be muted from task detail; muted tasks produce no task notifications.
 3. REQ-NTF-003: No notification MUST be shown for: result unknown, successes, backfilled history, events while monitoring is paused, or acknowledged failures.
-4. REQ-NTF-004: For the same task and event type, at most one notification MUST be shown per 15 minutes [ASSUMPTION]; further occurrences in that window MUST be folded into the next notification as a count. Across all tasks, at most 5 notifications MUST be shown per minute; beyond that, one summary notification ("n more problems") MUST replace the rest for that minute.
+4. REQ-NTF-004: For the same task and event type, at most one notification MUST be shown per 15 minutes; further occurrences in that window MUST be folded into the next notification as a count. Across all tasks, at most 5 notifications MUST be shown per minute; beyond that, one summary notification ("n more problems") MUST replace the rest for that minute.
 5. REQ-NTF-005: A failure notification MUST state the task name, scheduler, time, and the explanation of the result (Feature 10 wording); an unexpected-termination notification MUST state the terminating condition; a missed-run notification MUST state the expected time; a scheduler-error notification MUST name the scheduler and the problem.
 6. REQ-NTF-006: Notifications MUST NOT contain commands, arguments, environment values, or log lines.
 7. REQ-NTF-007: Notification text MUST be sent as plain text with any markup characters escaped, regardless of the notification server's markup support.
@@ -28,7 +28,7 @@ Notification policy (which candidates become notifications), preferences per eve
 ## Business rules
 - **Policy (owner: `NotificationPolicy`, pure).** Inputs: candidate, preferences, mute list, recent-notification ledger, now. Output: Show(Notification) | Fold | Drop(reason).
 - **Folding key**: (task, event type). Summary key: global minute window.
-- **Urgency**: failure and termination "normal", scheduler error "critical" [ASSUMPTION], missed run "normal".
+- **Urgency**: failure and termination "normal", scheduler error "critical", missed run "normal".
 
 ## Edge cases
 - A task fails every minute → 1 notification, then one per 15 minutes saying "failed 15 times since …".

@@ -17,7 +17,7 @@ src/notifications/windows.rs              # toast notifier
 src/app/autostart.rs                      # HKCU Run entry (cfg windows)
 src/ui/<toolkit>/                         # per ADR 0007
 ```
-**ADR 0007 (to write in Task 1): Windows window layer.** Options: (a) GTK4 on Windows (reuses `ui/gtk`, less native), (b) native Win32/WinUI views over the same view models, (c) a cross-platform toolkit. [ASSUMPTION: (a) GTK4 for windows, with native tray and notifications, to keep one view layer; revisit if look-and-feel is unacceptable].
+**ADR 0007 (to write in Task 1): Windows window layer.** Options: (a) GTK4 on Windows (reuses `ui/gtk`, less native), (b) native Win32/WinUI views over the same view models, (c) a cross-platform toolkit. Decided 2026-12-07: (a) GTK4 for windows, with native tray and notifications, to keep one view layer; revisit if look-and-feel is unacceptable.
 
 ## Data model changes
 - `WinMeta { path, folder, author, principal: Principal { account, logon_type, run_level }, triggers: Vec<TriggerInfo>, actions: Vec<ActionInfo>, hidden: bool, missed_runs: u32, last_result: Availability<TaskResultCode> }`
@@ -118,16 +118,16 @@ Poll justification: without the operational channel Task Scheduler offers no cha
 - [ ] Manual verification on Windows 10 and 11; gates green on all targets
 
 ## Review checkpoint
-Decide ADR 0007 (window layer on Windows) and the 30-second fallback interval before any Windows code.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: The window layer on Windows reuses GTK4 while tray and notifications are native (ADR 0007) — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: Without the operational event channel, running tasks and last run/result are checked every 30 seconds — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Standard users can read the TaskScheduler/Operational channel when it is enabled — Impact: HIGH [VERIFY]
-   Assumption answer: Pending
+   Assumption answer: Accepted (2026-12-07); the fact itself is still to be verified on real systems during implementation.
 4. Assumption: Left click on the Windows tray icon opens the menu, as on Linux — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 5. Assumption: Enabling of the event channel is detected on Refresh or within 5 minutes — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

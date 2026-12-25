@@ -31,11 +31,11 @@ Single instance: on Linux, the process owns the D-Bus session name `io.github.gd
 ## Data model changes
 - `AppWarning { kind: AppWarningKind, subject: WarningSubject }` where `AppWarningKind ∈ {PermissionsTooBroad, PermissionsNotRepairable, SettingsUnreadable, SettingsInvalid, LogDirUnwritable, InvalidLogLevelOverride}`.
 - `Settings { log_level: LogLevel, ..defaults }` + `extra: toml::Table` for unknown keys.
-- No database (Feature 8).
+- No history log writer (Feature 8). There is no database in any feature.
 
 ## Interfaces
 - `app::run(args: Args) -> Result<ExitCode, StartupError>`
-- `AppPaths::resolve(env: &dyn EnvSource) -> Result<AppPaths, StartupError>`; `AppPaths::ensure_private(&self) -> Vec<AppWarning>`
+- `AppPaths::resolve(env: &dyn EnvSource) -> Result<AppPaths, StartupError>` — `home/.crontray`, home from `$HOME`, else the account database (`getpwuid_r`), on Windows the profile folder; no XDG lookup and no path crate [VERIFY: `std::env::home_dir` behavior on the MSRV]; `AppPaths::ensure_private(&self) -> Vec<AppWarning>`
 - `SettingsStore::load(&self) -> (Settings, Option<AppWarning>)`; `SettingsStore::save(&self, &Settings) -> Result<(), SettingsError>`
 - `trait Clock: Send + Sync { fn now(&self) -> UtcTimestamp; }`
 - `trait IdGenerator: Send + Sync { fn new_execution_id(&self) -> ExecutionId; }` (type lives in Feature 2; here a `Uuid7` newtype placeholder in `core::ids`)
@@ -52,13 +52,12 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 | `thiserror` | Typed errors (conventions §7) |
 | `anyhow` | `main.rs` only |
 | `serde`, `toml` | Settings file (ADR 0002) |
-| `directories` | Platform paths without hand-written per-OS logic |
 | `jiff` | `UtcTimestamp` (ADR 0006) |
 | `uuid` (v7) | Execution ids |
 | `zbus` (linux) | Single instance name on the session bus |
 | dev: `tempfile`, `proptest` | Test isolation, property tests |
 
-`tracing-appender` rotates by time, not size; size bound implemented by a small custom `MakeWriter` [ASSUMPTION: acceptable instead of another crate].
+`tracing-appender` rotates by time, not size; size bound (15 MiB total: 3 files × 5 MiB) implemented by a small custom `MakeWriter` instead of another crate.
 
 ## Testing strategy
 - Unit: paths, permissions (in `tempfile` dirs), settings load/save, level precedence, clock/id fakes.
@@ -123,7 +122,7 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 **Files likely affected:** `src/core/logging.rs`, `src/main.rs`
 **Contract scenarios:** CT-FND-07, CT-FND-08
 **Dependencies:** Tasks 4, 5
-- [ ] Write failing tests (rotation keeps ≤ 5 files ≤ 5 MiB; env override wins; invalid override → warning)
+- [ ] Write failing tests (rotation keeps ≤ 3 files ≤ 5 MiB, ≤ 15 MiB total; env override wins; invalid override → warning)
 - [ ] Implement
 - [ ] Refactor
 
@@ -137,14 +136,14 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 - [ ] Refactor; all gates green
 
 ## Review checkpoint
-Confirm the application id, the per-session single-instance rule, and the log retention numbers before Task 1.
+Application id, per-session single instance, log size bound, and symlinked settings rule confirmed on 2026-11-30.
 
 ## Assumptions to review
 1. Assumption: Application id is `io.github.gddario.Crontray` — Impact: HIGH (appears in D-Bus names, desktop files, and later installers; changing it after release breaks single instance and autostart)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).
 2. Assumption: Single instance is per graphical session, not per user across sessions — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).
 3. Assumption: Logs rotate at 5 files × 5 MiB using a small custom size-based writer — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Changed (2026-11-30): at most 15 MiB in total, as 3 files of at most 5 MiB; custom size-based writer kept.
 4. Assumption: A symlinked settings file is followed only when its target is owned by the user and is never replaced — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-11-30).

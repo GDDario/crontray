@@ -90,10 +90,10 @@ None new (`syn` already a dev-dependency for guards).
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm "warn and continue" when started as root, and that unreadable-but-previously-seen tasks are kept rather than removed.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: When started as root/Administrator, Crontray warns and continues read-only instead of refusing to start — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: A task whose definition becomes unreadable is kept with "permission required" rather than reported removed — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

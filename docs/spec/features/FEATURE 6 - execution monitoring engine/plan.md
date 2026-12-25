@@ -22,7 +22,7 @@ Effects are applied by the engine through ports: `ExecutionStore` (Feature 8; an
 - `TaskChange { task_id, at, change: Added|Removed|Changed(BTreeSet<ChangedAspect>) }`
 - `Acknowledgement { execution_id, at }`
 - `ObservationCoverage { triggered, running, completed, exit_status, confirmed_success: Support }`
-- `Effect::{PersistExecution, PersistTaskChange, PersistGap, PersistAck, NotifyCandidate(Candidate), ScheduleCheck(at, TaskId), Publish}`
+- `Effect::{RecordExecution, RecordTaskChange, RecordGap, RecordAck, NotifyCandidate(Candidate), ScheduleCheck(at, TaskId), Publish}`
 
 ## Interfaces
 ```rust
@@ -46,7 +46,7 @@ None new.
 
 ## Security and performance constraints
 - Reducer handles 10 000 observations/s on the reference machine (benchmark, not a gate).
-- Recent concluded executions in memory capped at 50 per task; older ones only in the store.
+- The engine state keeps the latest 50 concluded executions per task; the full retained history is held by the history log's in-memory index (Feature 8).
 
 ## Tasks
 
@@ -96,14 +96,14 @@ None new.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Review the missed-run rule (REQ-MON-004) and the 5-minute "live" threshold for notifications carefully; they decide what users are alerted about.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Missed runs are inferred only under the strict conditions of REQ-MON-004, with a grace period of 5 minutes plus declared delay/accuracy — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: Observations older than 5 minutes when received count as history and never produce notifications — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Evidence from different sources is merged by run identity, otherwise by task and a 2-second start tolerance — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: A run interrupted by loss of monitoring puts the task in attention until a later run concludes — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

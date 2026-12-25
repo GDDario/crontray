@@ -23,7 +23,7 @@ cannot report *which* construct is unsupported.
 
 - DST: next-run results across a DST transition are flagged
   `approximate` when the cron implementation's own DST handling is not
-  modelled `[ASSUMPTION]`.
+  modelled.
 - `anacron` periods and systemd values are not recomputed: anacron is
   day-granular from its spool date; systemd reports `NextElapseUSecRealtime`.
 

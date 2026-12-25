@@ -32,17 +32,17 @@ Defines the domain model, the scheduler and evidence-source interfaces, capabili
 
 ## Business rules
 - **Evidence owns truth (owner: `ExecutionResult`).** Each non-pending result carries the evidence that justifies it. `ConfirmedSuccess` cannot be built without a success-kind evidence item.
-- **Lifecycle order (owner: `TaskExecution`).** trigger ≤ start ≤ end when the values are known. Out-of-order evidence is kept but the execution is marked `inconsistent` [ASSUMPTION: keep and flag, rather than drop].
+- **Lifecycle order (owner: `TaskExecution`).** trigger ≤ start ≤ end when the values are known. Out-of-order evidence is kept but the execution is marked `inconsistent` (kept and flagged, never dropped, because dropping would hide a real execution).
 - **Exit status kinds (owner: `ExitStatus`).** Process exit code, terminating signal, or scheduler result code (e.g., Windows HRESULT). Signal and core-dump are failures; scheduler codes are mapped by each adapter.
-- **Result unknown is neutral.** It is not success and not failure. It does not by itself require attention [ASSUMPTION: otherwise every cron task would be permanently "attention"].
-- **Identity (owner: `TaskId`).** Format `<kind>:<scope>:<native key>`, where native key is the scheduler's own identifier (unit name, task path) or, when none exists (cron), source file plus a fingerprint of the entry. Editing a cron entry's schedule or command therefore yields a new task identity [ASSUMPTION].
+- **Result unknown is neutral.** It is not success and not failure. It does not by itself require attention (otherwise every cron task would be permanently "attention").
+- **Identity (owner: `TaskId`).** Format `<kind>:<scope>:<native key>`, where native key is the scheduler's own identifier (unit name, task path) or, when none exists (cron), source file plus a fingerprint of the entry. Editing a cron entry's schedule or command therefore yields a new task identity.
 - **Fingerprint (owner: `DefinitionFingerprint`).** SHA-256 over the normalized definition; used for change detection, never displayed as content.
 
 ## Edge cases
 - Scheduler reports an exit status but no end time → result decided by the status; duration unavailable (not provided).
 - Scheduler reports success but evidence belongs to a previous invocation → not success for the current one (adapters must supply invocation identity; otherwise result unknown).
 - Negative exit codes (Windows) are preserved as reported.
-- Exit code 0 with a failure result from the scheduler (e.g., timeout after exit) → failed; scheduler's explicit result wins over exit code [ASSUMPTION].
+- Exit code 0 with a failure result from the scheduler (e.g., timeout after exit) → failed; scheduler's explicit result wins over exit code.
 - Two cron entries in the same file with identical schedule and command → identities disambiguated by occurrence index, and attribution of their executions is ambiguous.
 - Task name absent → name derived from the native key (unit name, label, file name) and marked as derived.
 - A value unavailable for two reasons (unsupported and restricted) → "not supported" wins, since granting permission would not help.

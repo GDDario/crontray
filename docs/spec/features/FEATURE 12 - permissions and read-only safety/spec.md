@@ -19,7 +19,7 @@ Permissions page, restriction labels at the point of missing data, read-only and
 4. REQ-PRM-004: Crontray MUST open scheduler definition files read-only and MUST call only read-only methods of scheduler interfaces; an allow-list of permitted remote methods per interface MUST be enforced.
 5. REQ-PRM-005: The permissions page MUST list, per scheduler integration and evidence source: what is visible, what is hidden, the reason, and the concrete OS-level action that would grant access (with the note that Crontray will not perform it), plus whether a new login is required.
 6. REQ-PRM-006: Wherever a value is unavailable because of permissions, the label MUST say "Permission required" and link to the relevant entry on the permissions page. Commands, arguments, and environment values MUST remain hidden by default everywhere (Feature 2, Feature 9).
-7. REQ-PRM-007: Started as root (or Administrator), Crontray MUST show a persistent warning that elevated rights are not needed and not recommended, and MUST behave identically otherwise (still read-only) [ASSUMPTION: warn and continue rather than refuse].
+7. REQ-PRM-007: Started as root (or Administrator), Crontray MUST show a persistent warning that elevated rights are not needed and not recommended, and MUST behave identically otherwise (still read-only).
 8. REQ-PRM-008: Access MUST be re-checked on Refresh and when a source reports an access error; gained access MUST be used without restart, and lost access MUST degrade the affected capability and be shown, without stopping other monitoring.
 9. REQ-PRM-009: A permission or I/O error in one source MUST NOT crash Crontray or affect other sources; each failure MUST be logged once per state change with its error kind.
 
@@ -30,7 +30,7 @@ Permissions page, restriction labels at the point of missing data, read-only and
 
 ## Edge cases
 - User added to `systemd-journal` but has not logged in again → access still denied; page says a new login is required.
-- File becomes unreadable mid-run (permissions changed) → task kept with "permission required" for its details until readable again; not reported as removed [ASSUMPTION].
+- File becomes unreadable mid-run (permissions changed) → task kept with "permission required" for its details until readable again; not reported as removed.
 - Helper binary missing → capability unavailable with reason "tool not installed".
 - Helper binary is a symlink → resolved path must remain in the allow-listed system directory; otherwise refused.
 

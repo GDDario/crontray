@@ -38,9 +38,9 @@ None new.
 
 ## Testing strategy
 - Unit: `explain` tables; history row merging; view models.
-- Contract: query_history with real SQLite; `read_logs` with `FakeJournalSource`.
+- Contract: query_history with a real history log in a temp directory; `read_logs` with `FakeJournalSource`.
 - Integration (`#[ignore]`): log lines for a real `systemd-run --user` run.
-- Performance: page time with 200 000 rows (shares Feature 8 fixture).
+- Performance: page time with 20 000 executions (shares Feature 8 fixture).
 
 ## Security and performance constraints
 - Log text is displayed with `set_text` only; it is not passed to logging, storage, or clipboard automation.
@@ -51,7 +51,7 @@ None new.
 
 ### Task 1: History query with gaps and changes
 **What to build:** `query_history` merging executions, gaps, and changes; filters; keyset pagination.
-**Files likely affected:** `src/app/use_cases/query_history.rs`, `src/database/sqlite.rs`
+**Files likely affected:** `src/app/use_cases/query_history.rs`, `src/history/index.rs`
 **Contract scenarios:** CT-HIS-01, CT-HIS-02, CT-HIS-03, CT-HIS-04, CT-HIS-05, CT-HIS-13
 **Dependencies:** Feature 8
 - [ ] Write failing tests
@@ -95,12 +95,12 @@ None new.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm the 1 000-line viewer limit and that the Logs menu entry covers both scheduler logs and Crontray diagnostics.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: The "Logs" menu entry opens a page with scheduler log lines (all tasks) and a separate Crontray diagnostics view — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: The log viewer shows at most 1 000 lines per request — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: No history export and no deleting of individual records in this release — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

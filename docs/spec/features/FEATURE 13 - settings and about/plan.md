@@ -25,14 +25,14 @@ AppCommand::{PauseMonitoring, ResumeMonitoring, ApplySettings(Settings), ResetSe
 ```
 
 ## Platform sources and permissions
-User's own config directory only.
+The Crontray directory (`~/.crontray`) and, for start at login only, the desktop's autostart directory.
 
 ## Dependencies
 None new.
 
 ## Testing strategy
 - Unit: validation ranges, view model, autostart file content.
-- Contract: apply_settings end-to-end (engine interval change, retention preview + prune, pause persistence) with temp dirs and real SQLite.
+- Contract: apply_settings end-to-end (engine interval change, retention preview + prune, pause persistence) with temp dirs and a real history log.
 - Manual: XFCE "Session and Startup" shows the entry; login starts Crontray in the tray.
 
 ## Security and performance constraints
@@ -87,10 +87,10 @@ None new.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm "start at login" defaults to off and the setting ranges.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Start at login is off by default — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: An existing autostart entry not written by Crontray is never overwritten — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

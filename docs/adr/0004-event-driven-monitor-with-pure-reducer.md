@@ -22,7 +22,7 @@ testable without touching real schedulers.
 - Both emit normalized `SchedulerEvent`s into the monitor engine.
 - The engine feeds a pure reducer
   `reduce(&MonitorState, SchedulerEvent, now) -> (MonitorState, Vec<Effect>)`.
-  Effects: persist execution, persist snapshot, notify, publish state.
+  Effects: record execution, record snapshot (history log), notify, publish state.
 - Execution lifecycle is a state machine owned by the domain
   (`Triggered → Running → Completed → {ConfirmedSuccess | Failed | ResultUnknown}`,
   plus `Missed`, `Skipped`, `Terminated`); transitions require evidence of the

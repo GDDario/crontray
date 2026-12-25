@@ -16,7 +16,7 @@ fs_source.rs       # FileSystem port (read_bounded, list_dir, metadata, watch) +
 cron_flavor.rs     # detects Debian cron vs cronie (binary path + package hints) → naming rules, CRON_TZ support
 ```
 
-The adapters receive a `FileSystem` port and a `CommandRunner` port (allow-listed) from the composition root so every behavior is testable on fixture trees. Daemon running state comes from a tiny `ServiceState` port; on systemd hosts it is answered by the Feature 4 D-Bus client, otherwise "unknown" [ASSUMPTION: no attention marking when state unknown].
+The adapters receive a `FileSystem` port and a `CommandRunner` port (allow-listed) from the composition root so every behavior is testable on fixture trees. Daemon running state comes from a tiny `ServiceState` port; on systemd hosts it is answered by the Feature 4 D-Bus client, otherwise "unknown" (no attention marking when the state is unknown).
 
 ## Data model changes
 - `CronMeta { source_file, line_number, format: System|User, runner: Option<Runner>, flavor: Debian|Cronie|Unknown, ignored_reason: Option<IgnoreReason> }`
@@ -124,14 +124,14 @@ Confirm the 1 MiB / 64 KiB limits, the 60-second own-crontab poll, and that comm
 
 ## Assumptions to review
 1. Assumption: The user's own crontab is polled every 60 seconds through `/usr/bin/crontab -l` because no event source exists — Impact: HIGH (only way to see personal crontabs unprivileged; uses a helper binary)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-01).
 2. Assumption: When the cron service state cannot be determined, tasks are not marked "scheduler not running" — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-01).
 3. Assumption: Commented-out cron entries are not listed as (disabled) tasks — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-01).
 4. Assumption: File limits are 1 MiB per crontab and 64 KiB per line — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-01): keep these numbers.
 5. Assumption: Task name is derived from the program base name plus file context — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-01).
 6. Assumption: A schedule that matches nothing within 5 years reports next run unavailable ("never matches") — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-01).

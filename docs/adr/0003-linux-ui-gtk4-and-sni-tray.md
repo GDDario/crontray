@@ -27,7 +27,7 @@ KDE supports it natively; GNOME needs the AppIndicator extension.
   with the D-Bus application id `io.github.gddario.Crontray` lets a second
   launch in the same session activate the existing instance.
 - View models are toolkit-free (`ui/*.rs`), so Windows can reuse
-  them with a different view layer (decided in Features 14 and 15).
+  them with a different view layer (decided in Feature 14).
 - If no `StatusNotifierWatcher` is present, Crontray opens the dashboard
   window and shows a persistent notice explaining that no compatible tray host
   was found and how to add one (XFCE Status Tray plugin, GNOME extension).

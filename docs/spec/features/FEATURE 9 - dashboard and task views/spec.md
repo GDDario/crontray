@@ -17,7 +17,7 @@ Dashboard, All/Running/Failed task views (extending Feature 5's list), task deta
 1. REQ-DSH-001: The dashboard MUST show: total tasks, active (enabled) tasks, currently running tasks, confirmed successful executions in the period, failed executions in the period, executions with result unknown in the period, tasks requiring attention, the most recent execution time (with task), and the next scheduled execution (with task) when any next run is known.
 2. REQ-DSH-002: The dashboard period MUST be selectable among last 24 hours, 7 days, and 30 days, defaulting to 24 hours. When history storage is unavailable, period-based counts MUST show as unavailable with the reason, not zero.
 3. REQ-DSH-003: Successful-execution counts MUST include only confirmed successes; executions with result unknown MUST be counted and labelled separately as unverified.
-4. REQ-DSH-004: When any scheduler integration is degraded or unavailable, or history is not being saved, the dashboard MUST show a banner naming each limitation and linking to the permissions page.
+4. REQ-DSH-004: When any scheduler integration is degraded or unavailable, or history is not being saved, the dashboard MUST show a banner naming each limitation. Feature 12 adds the link to the permissions page (REQ-PRM-010).
 5. REQ-DSH-005: Task views MUST support combinable filters by scheduler kind, account, status, execution frequency, and last execution result, and a case-insensitive name search that matches any part of the task name; the number of matching tasks out of the total MUST be shown.
 6. REQ-DSH-006: Execution frequency MUST be classified as: more than hourly, hourly, daily, weekly, monthly, less often, at boot, on demand, or irregular/unknown, from the schedule definition.
 7. REQ-DSH-007: The Running view MUST list tasks with an execution in progress, with start time (or trigger time) and elapsed duration updated every second while visible.
@@ -32,7 +32,9 @@ Dashboard, All/Running/Failed task views (extending Feature 5's list), task deta
 - **Period counts (owner: dashboard use case)** come from the history index by the execution's event time (Feature 8) within the period; live in-progress executions are not counted as success or failure.
 - **Requiring attention (owner: dashboard use case)** counts tasks whose Feature 6 status is failed or attention; running, unverified, and disabled tasks are not counted.
 - **Next scheduled execution** is the earliest known next run among enabled tasks; approximate next runs are marked "approx.".
-- **Frequency classification (owner: `FrequencyClass`)** uses: cron intervals between consecutive matches over a 1-week sample; systemd calendar expressions via next elapse spacing reported by systemd is not available, so systemd frequency is classified from the expression's fields; interval schedules by their interval.
+- **Frequency classification (owner: `FrequencyClass`)** uses: for cron, the median interval between consecutive matches; for systemd calendar expressions, the expression's fields; for interval schedules, their interval.
+- **Cron sample.** The next 50 matches, looking at most 5 years ahead and ignoring daylight-saving changes. For an even number of intervals, the smaller of the middle two is the median. One match in 5 years → less often; none → irregular/unknown.
+- **Interval classes.** Under 1 hour → more than hourly; from 1 hour → hourly; from 12 hours → daily; from 3 days → weekly; from 20 days → monthly; from 45 days → less often.
 
 ## Edge cases
 - No tasks → dashboard shows zeros for counts that are truly zero and a "no scheduled tasks found" message.

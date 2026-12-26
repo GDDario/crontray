@@ -1,7 +1,7 @@
 # SECTION 2: PLAN - Performance and release
 
 ## Required context
-All project documents; Features 1–15.
+All project documents; Features 1–14.
 
 ## Architecture impact
 ```text

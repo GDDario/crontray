@@ -26,12 +26,14 @@ pub trait SystemdBus: Send + Sync {
 }
 pub fn map_timer(snapshot: &TimerSnapshot, scope: &TaskScope) -> ScheduledTask;   // pure
 ```
+`TimerSnapshot` carries a reading of the wall clock and of `CLOCK_MONOTONIC`, taken together with the properties. A monotonic next elapse becomes `wall + (next − monotonic)`, as `systemctl list-timers` does.
 
 ## Platform sources and permissions
 | Source | Access | Observation |
 | --- | --- | --- |
 | System bus `org.freedesktop.systemd1` | read allowed to all users [VERIFY Debian, Fedora, Arch] | Event (signals after `Subscribe`) |
 | Session bus `org.freedesktop.systemd1` (user manager) | own user | Event |
+| logind `PrepareForSleep` on the system bus | unprivileged | Event; after a resume, next runs from monotonic triggers are recalculated. Feature 7 reuses this subscription |
 | Other users' managers | not reachable | Unavailable(NotSupported) |
 No polling.
 
@@ -40,6 +42,7 @@ No polling.
 | --- | --- |
 | `zbus` (tokio feature) | D-Bus, mandated by the brief; already present from Feature 1 |
 | `futures-util` | Stream combinators for signals |
+| `rustix` (time) | Reads `CLOCK_MONOTONIC`, which the standard library does not expose as a value; safe API, no `unsafe` of our own; [VERIFY] already in the tree through `zbus` |
 
 ## Testing strategy
 - Unit: `systemd_map.rs` from recorded property fixtures (`tests/fixtures/linux/systemd/*.json`, synthetic but shaped like `busctl --json` output).
@@ -56,7 +59,7 @@ No polling.
 ### Task 1: Property mapping
 **What to build:** `systemd_map.rs` (identity, name, schedule notation, times, enabled state, attention reasons, account, sensitive command, env names).
 **Files likely affected:** `src/scheduler/linux/systemd_map.rs`, fixtures
-**Contract scenarios:** CT-SYD-05, CT-SYD-06, CT-SYD-07, CT-SYD-08, CT-SYD-09, CT-SYD-10, CT-SYD-14
+**Contract scenarios:** CT-SYD-05, CT-SYD-06, CT-SYD-08, CT-SYD-09, CT-SYD-10, CT-SYD-14, CT-SYD-17, CT-SYD-18, CT-SYD-20
 **Dependencies:** Feature 2
 - [ ] Write failing tests from fixtures
 - [ ] Implement
@@ -81,16 +84,16 @@ No polling.
 - [ ] Refactor
 
 ### Task 4: Change notifications and reconnection
-**What to build:** Signal handling, 500 ms coalescing, reconnect backoff, resync.
+**What to build:** Signal handling, 500 ms coalescing, reconnect backoff, resync, recalculation after a resume.
 **Files likely affected:** `src/scheduler/linux/systemd.rs`
-**Contract scenarios:** CT-SYD-11, CT-SYD-12, CT-SYD-13
+**Contract scenarios:** CT-SYD-11, CT-SYD-12, CT-SYD-13, CT-SYD-19
 **Dependencies:** Task 3
 - [ ] Write failing contract tests with paused Tokio time
 - [ ] Implement
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Reviewed 2026-12-07: all assumptions below are answered.
+Reviewed 2026-12-07. One LOW assumption, added 2026-12-26, is open.
 
 ## Assumptions to review
 1. Assumption: Reading timer and service properties on the system bus needs no extra permission on Debian/Ubuntu, Fedora, and Arch — Impact: HIGH (if false, systemd monitoring degrades for unprivileged users) [VERIFY in Task 2]
@@ -99,3 +102,5 @@ Reviewed 2026-12-07: all assumptions below are answered.
    Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Installed-but-not-loaded timer unit files are listed (as inactive/disabled) — Impact: LOW
    Assumption answer: Confirmed (2026-12-07).
+4. Assumption: Next runs converted from monotonic triggers are marked approximate, because suspending the computer moves them — Impact: LOW
+   Assumption answer: Pending

@@ -39,7 +39,7 @@ pub trait CommandRunner: Send + Sync { async fn run(&self, cmd: AllowedCommand) 
 | --- | --- | --- |
 | `/etc/crontab`, `/etc/cron.d/*`, `/etc/cron.{hourly,daily,weekly,monthly}/` | world-readable | inotify (Event) |
 | `/etc/anacrontab`, `/var/spool/anacron/*` | world-readable [VERIFY] | inotify (Event) |
-| `/var/spool/cron/crontabs/*` (Debian), `/var/spool/cron/*` (cronie) | usually unreadable | Unavailable(PermissionRequired, hint: "run as the file owner or root") |
+| `/var/spool/cron/crontabs/*` (Debian), `/var/spool/cron/*` (cronie) | usually unreadable | Unavailable(PermissionRequired, hint: `Administrator`; Crontray cannot use it and does not recommend running as root, Feature 12) |
 | Own crontab | `/usr/bin/crontab -l` (absolute path, no shell, no args besides `-l`, 5 s timeout, 1 MiB output cap, `LC_ALL=C`, cleared environment) | Poll at the Feature 13 interval (default 60 s) — no readable file to watch |
 
 Poll justification (constitution §10): the spool directory is not readable or watchable by the user, and cron offers no notification. The default of 60 s, and the minimum setting of 30 s, keep idle wakeups within the budget.
@@ -77,7 +77,7 @@ No cron-expression crate (ADR 0006).
 ### Task 2: Crontab file parsing with limits
 **What to build:** `crontab.rs` for system and user formats, environment lines, `%` handling, limits, per-line errors.
 **Files likely affected:** `src/scheduler/linux/crontab.rs`, fixtures
-**Contract scenarios:** CT-CRN-01, CT-CRN-16, CT-CRN-20, CT-CRN-21, CT-CRN-23
+**Contract scenarios:** CT-CRN-01, CT-CRN-16, CT-CRN-20, CT-CRN-21, CT-CRN-23, CT-CRN-30
 **Dependencies:** Task 1
 - [ ] Write failing tests
 - [ ] Implement
@@ -120,7 +120,7 @@ No cron-expression crate (ADR 0006).
 - [ ] Refactor; run the ignored real-system test on Debian/Ubuntu and Fedora; gates green
 
 ## Review checkpoint
-The 1 MiB / 64 KiB limits, the 60-second own-crontab poll, and leaving out commented-out entries were confirmed on 2026-12-01. No open assumptions.
+The 1 MiB / 64 KiB limits, the 60-second own-crontab poll, and leaving out commented-out entries were confirmed on 2026-12-01; keeping program names was confirmed on 2026-12-26. One LOW assumption is open.
 
 ## Assumptions to review
 1. Assumption: The user's own crontab is polled every 60 seconds through `/usr/bin/crontab -l` because no event source exists — Impact: HIGH (only way to see personal crontabs unprivileged; uses a helper binary)
@@ -135,3 +135,7 @@ The 1 MiB / 64 KiB limits, the 60-second own-crontab poll, and leaving out comme
    Assumption answer: Confirmed (2026-12-01).
 6. Assumption: A schedule that matches nothing within 5 years reports next run unavailable ("never matches") — Impact: LOW
    Assumption answer: Confirmed (2026-12-01).
+7. Assumption: The program name of a cron job is shown and may be stored in the history log as the task's name; its path and arguments may not — Impact: MEDIUM
+   Assumption answer: Confirmed (2026-12-26).
+8. Assumption: A program name with unusual characters or more than 64 characters is replaced with "cron job" — Impact: LOW
+   Assumption answer: Pending

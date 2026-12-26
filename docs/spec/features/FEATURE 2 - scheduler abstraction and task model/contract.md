@@ -111,7 +111,7 @@ Feature: Scheduler abstraction and task model
 
   @CT-SCH-13 @req:REQ-SCH-008 @unit
   Scenario Outline: Commands are hidden in every textual form by default
-    Given a task whose command is "pg_dump --password=s3cret prod"
+    Given a task named "nightly export" whose command is "pg_dump --password=s3cret prod"
     When the task is <rendered>
     Then the output does not contain "s3cret"
     And the output does not contain "pg_dump"

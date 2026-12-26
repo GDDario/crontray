@@ -126,8 +126,9 @@ Feature: Application foundation
     Then the check fails and names the forbidden dependency
 
   @CT-FND-16 @req:REQ-FND-011 @unit
-  Scenario: A contract scenario without a bound test fails the coverage check
+  Scenario: A finished scenario without a bound test fails the coverage check
     Given a contract declares scenario CT-XYZ-01 without a manual tag
+    And every plan task that lists CT-XYZ-01 is complete
     And no test name starts with ct_xyz_01
     When the contract coverage check runs
     Then the check fails and names CT-XYZ-01
@@ -214,6 +215,28 @@ Feature: Application foundation
     When the user chooses Exit
     Then the process ends within 3 seconds with a nonzero status
     And standard error says that history was not saved
+
+  @CT-FND-29 @req:REQ-FND-011 @unit
+  Scenario: A scenario of an unfinished task does not fail the coverage check
+    Given a contract declares scenario CT-XYZ-02 without a manual tag
+    And a plan task that lists CT-XYZ-02 has an open checklist item
+    And no test name starts with ct_xyz_02
+    When the contract coverage check runs
+    Then the check passes
+
+  @CT-FND-30 @req:REQ-FND-011 @unit
+  Scenario: A scenario that no task lists fails the coverage check
+    Given a contract declares scenario CT-XYZ-03 without a manual tag
+    And no plan task lists CT-XYZ-03
+    When the contract coverage check runs
+    Then the check fails and names CT-XYZ-03
+
+  @CT-FND-31 @req:REQ-FND-011 @unit
+  Scenario: A test for an unknown scenario fails the coverage check
+    Given a test name starts with ct_xyz_99
+    And no contract declares scenario CT-XYZ-99
+    When the contract coverage check runs
+    Then the check fails and names CT-XYZ-99
 ```
 
 ## Withdrawn identifiers
@@ -251,3 +274,6 @@ Feature: Application foundation
 | CT-FND-26 | REQ-FND-018 | contract | `ct_fnd_26_waiting_history_saved_at_exit` |
 | CT-FND-27 | REQ-FND-018 | contract | `ct_fnd_27_unsaved_history_reported` |
 | CT-FND-28 | REQ-FND-013 | unit | `ct_fnd_28_file_in_place_of_directory` |
+| CT-FND-29 | REQ-FND-011 | unit | `ct_fnd_29_unfinished_task_not_due` |
+| CT-FND-30 | REQ-FND-011 | unit | `ct_fnd_30_scenario_without_task_detected` |
+| CT-FND-31 | REQ-FND-011 | unit | `ct_fnd_31_unknown_scenario_detected` |

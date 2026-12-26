@@ -101,6 +101,12 @@ Feature: Settings and about
     And another execution has finished since
     When the user confirms
     Then the 3 400 executions are removed without another question
+
+  @CT-SET-16 @req:REQ-SET-011 @unit
+  Scenario: Settings say when notifications cannot be shown
+    Given the notification service is not available
+    When the settings page is shown
+    Then it says next to the notification settings that notifications are unavailable
 ```
 
 ## Withdrawn identifiers
@@ -125,3 +131,4 @@ Feature: Settings and about
 | CT-SET-13 | REQ-SET-010 | unit | `ct_set_13_about_paths` |
 | CT-SET-14 | REQ-SET-006 | contract | `ct_set_14_autostart_removed` |
 | CT-SET-15 | REQ-SET-004 | contract | `ct_set_15_one_confirmation` |
+| CT-SET-16 | REQ-SET-011 | unit | `ct_set_16_notifications_unavailable_shown` |

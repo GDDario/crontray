@@ -18,11 +18,12 @@ The Settings page, its validation and persistence, pause/resume control in the t
 2. REQ-SET-002: Values outside their range MUST be rejected with a message naming the allowed range, and the previous value MUST stay in effect.
 3. REQ-SET-003: Valid changes MUST take effect immediately without restart and MUST be saved to the settings file atomically; a failed save MUST be reported on the page while the change stays in effect for the session.
 4. REQ-SET-004: Lowering retention MUST state, before confirming, how many stored executions will be removed, and MUST run retention immediately after confirmation.
-5. REQ-SET-005: Pause monitoring and Resume monitoring MUST be available in Settings and as one tray menu entry (above Refresh) whose label reflects the current state; the paused state MUST persist across restarts.
+5. REQ-SET-005: Pause monitoring and Resume monitoring MUST be available in Settings and as one tray menu entry (above Refresh, REQ-TRY-006) whose label reflects the current state; the paused state MUST persist across restarts.
 6. REQ-SET-006: Enabling start at login on Linux MUST create a desktop autostart entry for the current user that starts Crontray hidden in the tray; disabling MUST remove only that entry. Crontray MUST NOT modify system-wide autostart.
 7. REQ-SET-007: Reset to defaults MUST ask for confirmation and then restore every setting to its default, keeping unknown keys in the file.
 9. REQ-SET-009: Settings MUST include: history retention in days (1–3 650, default 90), maximum stored executions (1 000–20 000, default 20 000; the limit keeps all history within the memory budget, ADR 0002), the four notification types, muted tasks, own-crontab check interval in seconds (30–600, default 60), monitoring paused, start at login (default off), and diagnostic log level.
 10. REQ-SET-010: The About page MUST additionally show the Crontray directory with the history log, settings, and diagnostic log paths and the link to the documentation.
+11. REQ-SET-011: While the notification service is unavailable (REQ-NTF-009), the Settings page MUST say so next to the notification settings.
 
 ## Withdrawn identifiers
 | Identifier | Earlier meaning | Now |
@@ -43,9 +44,6 @@ The Settings page, its validation and persistence, pause/resume control in the t
 - An autostart entry with the same name exists but was not written by Crontray (different Exec) → not overwritten; page explains.
 - Paused at shutdown → next start shows gray immediately, no integrations started.
 
-## Amendments to previous specifications
-- Feature 5 (REQ-TRY-006): the tray menu gains one Pause/Resume monitoring entry directly above Refresh.
-
 ## Traceability
 | Requirement | Scenarios |
 | --- | --- |
@@ -57,3 +55,4 @@ The Settings page, its validation and persistence, pause/resume control in the t
 | REQ-SET-007 | CT-SET-10 |
 | REQ-SET-009 | CT-SET-12 |
 | REQ-SET-010 | CT-SET-13 |
+| REQ-SET-011 | CT-SET-16 |

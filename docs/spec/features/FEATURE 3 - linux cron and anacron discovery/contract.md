@@ -234,6 +234,19 @@ Feature: Linux cron and anacron discovery
     Given the own-crontab check interval is set to 120 seconds
     When the capabilities of the cron provider are reported
     Then own task listing is polled every 120 seconds
+
+  @CT-CRN-30 @req:REQ-CRN-018 @unit
+  Scenario Outline: A derived name reveals only the program
+    Given a cron entry whose command is <command>
+    When cron tasks are discovered
+    Then the task's name is based on "<name>" and marked as derived
+    And no stored part of the task contains "s3cret"
+
+    Examples:
+      | command                                   | name     |
+      | /usr/bin/pg_dump --password=s3cret prod   | pg_dump  |
+      | TOKEN=s3cret /opt/sync/run.sh             | run.sh   |
+      | "/opt/s3cret tool/run now"                | cron job |
 ```
 
 ## Coverage
@@ -268,3 +281,4 @@ Feature: Linux cron and anacron discovery
 | CT-CRN-27 | REQ-CRN-015 | unit | `ct_crn_27_stopped_service_attention` |
 | CT-CRN-28 | REQ-CRN-016, REQ-CRN-017 | unit | `ct_crn_28_capability_report` |
 | CT-CRN-29 | REQ-CRN-017 | unit | `ct_crn_29_interval_in_effect_reported` |
+| CT-CRN-30 | REQ-CRN-018 | unit | `ct_crn_30_derived_name_program_only` |

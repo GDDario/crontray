@@ -80,7 +80,7 @@ None new.
 ### Task 5: Pages
 **What to build:** GTK settings page, About extensions, tray Settings entry appears.
 **Files likely affected:** `src/ui/settings.rs`, `src/ui/about.rs`, `src/ui/gtk/settings_page.rs`
-**Contract scenarios:** CT-SET-13
+**Contract scenarios:** CT-SET-13, CT-SET-16
 **Dependencies:** Tasks 3, 4
 - [ ] Write failing view-model tests
 - [ ] Implement

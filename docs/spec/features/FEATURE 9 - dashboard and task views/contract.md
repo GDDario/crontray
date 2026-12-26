@@ -43,7 +43,6 @@ Feature: Dashboard and task views
     And history is not being saved
     When the dashboard is shown
     Then a banner names "cron execution results unavailable: journal access required" and "history is not being saved"
-    And the banner links to the permissions page
 
   @CT-DSH-05 @req:REQ-DSH-005 @unit
   Scenario: Filters combine
@@ -73,6 +72,8 @@ Feature: Dashboard and task views
       | 0 0 * * 0              | weekly              |
       | 0 0 1 * *              | monthly             |
       | 0 0 1 1 *              | less often          |
+      | 0 0 29 2 *             | less often          |
+      | 0 0 31 2 *             | irregular/unknown   |
       | @reboot                | at boot             |
       | OnBootSec=15min        | at boot             |
 

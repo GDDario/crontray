@@ -87,10 +87,10 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 ### Task 2: Guard tests (architecture, contract coverage, logging hygiene)
 **What to build:** The three static tests with fixtures that prove they detect violations.
 **Files likely affected:** `tests/architecture.rs`, `tests/contract_coverage.rs`, `tests/logging_hygiene.rs`, `tests/fixtures/guards/*`
-**Contract scenarios:** CT-FND-09, CT-FND-15, CT-FND-16
+**Contract scenarios:** CT-FND-09, CT-FND-15, CT-FND-16, CT-FND-29, CT-FND-30, CT-FND-31
 **Dependencies:** Task 1
 - [ ] Write failing tests that run each guard against a violating fixture tree and expect a reported violation
-- [ ] Implement the guards (parse with `syn`; contracts parsed by regex on `@CT-` tags)
+- [ ] Implement the guards (parse with `syn`; contracts parsed by regex on `@CT-` tags, plans by their `**Contract scenarios:**` lines and checklist items)
 - [ ] Run guards against the real tree; refactor
 
 ### Task 3: Clock and id providers
@@ -139,7 +139,7 @@ Linux only in this feature: session bus (single instance), `chmod`/`stat` via `s
 - [ ] Refactor; all gates green
 
 ## Review checkpoint
-Application id, log size bound, and symlinked settings rule confirmed on 2026-11-30; one instance per user confirmed on 2026-12-24.
+Application id, log size bound, and symlinked settings rule confirmed on 2026-11-30; one instance per user confirmed on 2026-12-24; contract check limited to finished tasks confirmed on 2026-12-26.
 
 ## Assumptions to review
 1. Assumption: Application id is `io.github.gddario.Crontray` — Impact: HIGH (appears in D-Bus names, desktop files, and later installers; changing it after release breaks single instance and autostart)
@@ -152,3 +152,5 @@ Application id, log size bound, and symlinked settings rule confirmed on 2026-11
    Assumption answer: Confirmed (2026-11-30).
 5. Assumption: Only one Crontray runs per user; a second copy, also from another graphical session, reports that Crontray is already running and closes; a lock held for the whole life of the process decides, without takeover — Impact: HIGH
    Assumption answer: Confirmed (2026-12-24). Replaces assumption 2.
+6. Assumption: The contract coverage check requires a test only for scenarios whose plan tasks are complete, so that the gate can pass before the last feature — Impact: HIGH
+   Assumption answer: Confirmed (2026-12-26).

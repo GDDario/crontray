@@ -91,14 +91,14 @@ Feature: Desktop notifications
     Given the notification service is not available
     When a live failure of "backup" is observed
     Then Crontray keeps running
-    And the settings page says notifications are unavailable
+    And the dashboard names unavailable notifications as a limitation
 
   @CT-NTF-13 @req:REQ-NTF-009 @contract
   Scenario: Notifications resume when the service appears
     Given the notification service was unavailable and has just become available
     When a live failure of "backup" is observed
     Then one notification about "backup" is shown
-    And the settings page no longer says notifications are unavailable
+    And the dashboard no longer names notifications as a limitation
 
   @CT-NTF-12 @req:REQ-NTF-010 @contract
   Scenario: Pre-existing problems do not notify at startup

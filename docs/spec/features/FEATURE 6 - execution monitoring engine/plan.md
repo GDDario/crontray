@@ -73,7 +73,7 @@ None new.
 ### Task 3: Missed-run inference
 **What to build:** expected runs, gaps, host activity, catch-up rules, one-shot checks.
 **Files likely affected:** `src/monitor/missed.rs`, `src/monitor/reducer.rs`
-**Contract scenarios:** CT-MON-06, CT-MON-07, CT-MON-08, CT-MON-09, CT-MON-10, CT-MON-22
+**Contract scenarios:** CT-MON-06, CT-MON-07, CT-MON-08, CT-MON-09, CT-MON-10, CT-MON-22, CT-MON-26, CT-MON-27
 **Dependencies:** Task 2
 - [ ] Write failing tests
 - [ ] Implement
@@ -98,7 +98,7 @@ None new.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Reviewed 2026-12-07: all assumptions below are answered.
+Reviewed 2026-12-07; assumption 5 answered on 2026-12-26. All assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Missed runs are inferred only under the strict conditions of REQ-MON-004, with a grace period of 5 minutes plus declared delay/accuracy — Impact: HIGH
@@ -109,3 +109,5 @@ Reviewed 2026-12-07: all assumptions below are answered.
    Assumption answer: Confirmed (2026-12-07).
 4. Assumption: A run interrupted by loss of monitoring puts the task in attention until a later run concludes — Impact: MEDIUM
    Assumption answer: Confirmed (2026-12-07).
+5. Assumption: A run whose task is unclear prevents a "missed" result for every candidate task, whose status becomes unverified — Impact: HIGH
+   Assumption answer: Confirmed (2026-12-26).

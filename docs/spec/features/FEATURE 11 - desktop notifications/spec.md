@@ -22,7 +22,7 @@ Notification policy (which candidates become notifications), preferences per eve
 6. REQ-NTF-006: Notifications MUST NOT contain commands, arguments, environment values, or log lines.
 7. REQ-NTF-007: Notification text MUST be sent as plain text with any markup characters escaped, regardless of the notification server's markup support.
 8. REQ-NTF-008: Activating a notification MUST open the corresponding task detail (or the permissions/integration page for scheduler errors) when the notification server supports actions.
-9. REQ-NTF-009: When the notification service is unavailable, Crontray MUST continue without notifications, record the condition once, show it on the settings page, and retry when the service appears.
+9. REQ-NTF-009: When the notification service is unavailable, Crontray MUST continue without notifications, record the condition once, name it among the limitations on the dashboard (REQ-DSH-004) while it lasts, and retry when the service appears.
 10. REQ-NTF-010: Startup MUST NOT produce notifications for problems that existed before Crontray started; only events observed live after start are eligible.
 
 ## Business rules

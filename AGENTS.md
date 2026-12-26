@@ -39,7 +39,7 @@ cargo fmt --all -- --check                               # formatting gate
 cargo clippy --all-targets --all-features -- -D warnings # lint gate (warnings are blocking)
 cargo test --all-features                                # all unit, contract and architecture tests
 cargo test ct_crn_                                       # every test bound to the CT-CRN-* scenarios
-cargo test --test contract_coverage                      # every contract scenario has a bound test
+cargo test --test contract_coverage                      # every scenario of a finished task has a bound test
 cargo test -- --ignored                                  # real-OS integration tests (never needs root)
 cargo deny check                                         # licenses, advisories, bans
 ```
@@ -145,7 +145,7 @@ For bug fixes:
   absolute path, fixed args, no shell.
 - **Sensitive data**: commands/arguments are `SensitiveText` (redacted
   `Debug`/`Display`); env values never stored; commands never written to
-  the history log; `tracing` messages are fixed literals with allow-listed fields.
+  the history log, except a cron job's program name as its task name (REQ-CRN-018); `tracing` messages are fixed literals with allow-listed fields.
 - **Dependency direction** (`architecture.md` §5): domain
   (`scheduler/models.rs`, `monitor/reducer.rs`, `monitor/status.rs`) depends on
   nothing platform/IO; UI never reaches adapters or the history log; adapters never

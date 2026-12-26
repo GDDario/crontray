@@ -67,16 +67,17 @@ Feature: Linux tray interface
 
   @CT-TRY-08 @req:REQ-TRY-006 @unit
   Scenario: The menu lists all entries in order when all pages exist
-    Given every page has been delivered
+    Given every page and pausing have been delivered
+    And monitoring is active
     When the menu is built
-    Then the entries are: summary, Dashboard, All scheduled tasks, Currently running tasks, Failed tasks, Execution history, Logs, separator, Refresh, Settings, About, separator, Exit
+    Then the entries are: summary, Dashboard, All scheduled tasks, Currently running tasks, Failed tasks, Execution history, Logs, separator, Pause monitoring, Refresh, Settings, About, separator, Exit
     And the summary entry is not selectable
 
   @CT-TRY-09 @req:REQ-TRY-006 @unit
   Scenario: Entries for pages not yet delivered are omitted
     Given only the All scheduled tasks and About pages have been delivered
     When the menu is built
-    Then the menu has no Dashboard, Currently running tasks, Failed tasks, Execution history, Logs, or Settings entry
+    Then the menu has no Dashboard, Currently running tasks, Failed tasks, Execution history, Logs, Pause monitoring, or Settings entry
     And Refresh, About, and Exit are present
 
   @CT-TRY-10 @req:REQ-TRY-007 @contract @linux

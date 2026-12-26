@@ -55,6 +55,9 @@ Feature: Execution monitoring engine
       | has a missed run as its latest concluded execution                 | attention   |
       | has no executions and no last run                                  | never run   |
       | has a latest execution with result unknown                         | unverified  |
+      | has only an ambiguous execution that names it as a candidate       | unverified  |
+      | has a confirmed success and a newer ambiguous execution naming it  | unverified  |
+      | has an unacknowledged failure and a newer ambiguous one naming it  | failed      |
       | has a latest execution that is confirmed successful                | succeeded   |
 
   @CT-MON-06 @req:REQ-MON-004 @unit
@@ -223,6 +226,22 @@ Feature: Execution monitoring engine
     Given the latest execution of "backup" ended at 02:10Z as a confirmed success
     When a failure of "backup" that ended at 02:01Z is read from history
     Then the status of "backup" is still succeeded
+
+  @CT-MON-26 @req:REQ-MON-004 @req:REQ-MON-003 @unit
+  Scenario: No miss is claimed when an ambiguous run may be the expected one
+    Given trigger evidence for "backup" has been available continuously since 01:50Z
+    And an execution triggered at 02:00:01Z names "backup" and "backup-copy" as candidates
+    When the time reaches 02:05:00Z
+    Then no missed execution of "backup" exists
+    And the status of "backup" is unverified
+
+  @CT-MON-27 @req:REQ-MON-004 @unit
+  Scenario: No miss is claimed for an approximate expected time
+    Given the expected run of "backup" at 02:00:00Z is marked approximate
+    And trigger evidence for "backup" has been available continuously since 01:50Z
+    And no trigger evidence for "backup" arrived
+    When the time reaches 02:05:00Z
+    Then no missed execution of "backup" exists
 ```
 
 ## Coverage
@@ -253,3 +272,5 @@ Feature: Execution monitoring engine
 | CT-MON-23 | REQ-MON-016 | contract | `ct_mon_23_live_notification_candidates` |
 | CT-MON-24 | REQ-MON-016 | contract | `ct_mon_24_backfill_no_candidates` |
 | CT-MON-25 | REQ-MON-003 | unit | `ct_mon_25_late_older_run_keeps_status` |
+| CT-MON-26 | REQ-MON-004, REQ-MON-003 | unit | `ct_mon_26_ambiguous_run_not_missed` |
+| CT-MON-27 | REQ-MON-004 | unit | `ct_mon_27_approximate_time_not_missed` |

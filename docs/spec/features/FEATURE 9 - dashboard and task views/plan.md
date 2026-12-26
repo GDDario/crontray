@@ -93,7 +93,7 @@ None new (`insta` dev-dependency for view-model snapshots).
 - [ ] Manual keyboard/screen-reader check on XFCE; gates green
 
 ## Review checkpoint
-Reviewed 2026-12-07: all assumptions below are answered.
+Reviewed 2026-12-07. One LOW assumption, added 2026-12-26, is open.
 
 ## Assumptions to review
 1. Assumption: Dashboard period defaults to the last 24 hours (choices 24 h / 7 d / 30 d) — Impact: LOW
@@ -101,4 +101,6 @@ Reviewed 2026-12-07: all assumptions below are answered.
 2. Assumption: Revealed commands auto-hide after 60 seconds or when the detail closes; no copy action — Impact: MEDIUM
    Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Frequency is classified from the schedule definition (cron sampled over one week) — Impact: LOW
-   Assumption answer: Confirmed (2026-12-07).
+   Assumption answer: Confirmed (2026-12-07). Changed (2026-12-26): a week has at most one match of a monthly or yearly job, so the sample is the next 50 matches within 5 years.
+4. Assumption: The interval classes of the spec, for example that a job run twice a week counts as weekly — Impact: LOW
+   Assumption answer: Pending

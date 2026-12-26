@@ -30,6 +30,7 @@ Discovery and definition-change detection only. Execution evidence (started, fin
 15. REQ-CRN-015: When no cron implementation is installed, the cron provider MUST report "not installed". When it is installed but its service is not running, cron tasks MUST be marked as requiring attention with reason "scheduler not running".
 16. REQ-CRN-016: The cron provider's capability report MUST state that execution events are not available from cron definitions and are supplied by an evidence source when available.
 17. REQ-CRN-017: Changes to the user's own crontab MUST be detected by comparing its fingerprint at the interval set in Feature 13 (default 60 seconds), because no event source exists for it; the interval in effect and the reason MUST appear in the capability report.
+18. REQ-CRN-018: The name derived for a cron task MUST use only the program's base name: the last path component of the command's first word after any leading variable assignments. When that is longer than 64 characters or has characters other than letters, digits, `.`, `_`, `+`, and `-`, the name MUST be "cron job". Directories, arguments, and variable values MUST NOT appear in the name. This name MAY be stored in the history log.
 
 ## Withdrawn identifiers
 | Identifier | Earlier meaning | Now |
@@ -40,7 +41,7 @@ Discovery and definition-change detection only. Execution evidence (started, fin
 - **Line grammar (owner: cron schedule parser).** System-format lines have six leading fields (five time + user); user-format lines have five. Environment lines are `NAME=value` with optional quotes and spaces around `=`.
 - **Runner resolution (owner: periodic-directory resolver).** A periodic directory's runner is determined from actual configuration in this order: an anacron table entry that runs it; a system crontab line that runs it (including the Debian guard form "if anacron is absent run directly"); otherwise "no runner found", and its scripts are listed as requiring attention with that reason.
 - **Identity.** `cron:system:<file>#<fingerprint>` / `cron:user:<account>#<fingerprint>` / `anacron:system:<job id>` / `cron:periodic:<dir>/<script>`; repeated identical lines add `~<n>`.
-- **Name.** Derived from the command's program base name (e.g., `logrotate`) plus file context; marked derived. The program base name is shown even though arguments are hidden.
+- **Name.** Derived from the command's program base name (e.g., `logrotate`; REQ-CRN-018) plus file context; marked derived. The program base name is shown and stored even though the command and arguments are hidden.
 - **Commented entries** are not tasks.
 - **Bounded parsing.** No recursion, no regex backtracking on untrusted input.
 
@@ -74,3 +75,4 @@ Discovery and definition-change detection only. Execution evidence (started, fin
 | REQ-CRN-015 | CT-CRN-26, CT-CRN-27 |
 | REQ-CRN-016 | CT-CRN-28 |
 | REQ-CRN-017 | CT-CRN-25, CT-CRN-28, CT-CRN-29 |
+| REQ-CRN-018 | CT-CRN-30 |

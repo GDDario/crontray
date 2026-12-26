@@ -11,7 +11,7 @@ Every native scheduler is described through one normalized model of tasks, execu
 - As a contributor, I want a mock scheduler for tests, so that I can test monitoring without touching real schedules.
 
 ## Scope and exclusions
-Defines the domain model, the scheduler and evidence-source interfaces, capability reporting, identity rules, sensitive-text handling, and the test-only mock provider. It does not read any real scheduler (Features 3, 4, 7, 14, 15), decide task status from events (Feature 6), or persist anything (Feature 8).
+Defines the domain model, the scheduler and evidence-source interfaces, capability reporting, identity rules, sensitive-text handling, and the test-only mock provider. It does not read any real scheduler (Features 3, 4, 7, 14), decide task status from events (Feature 6), or persist anything (Feature 8).
 
 ## Requirements
 1. REQ-SCH-001: A scheduled task MUST carry: identifier, name, description, scheduler kind, owner/execution account, command, arguments (when safely available), schedule expression in the scheduler's own syntax, enabled state, last run, next run, current status, source location, definition fingerprint, and scheduler-specific metadata.
@@ -21,7 +21,7 @@ Defines the domain model, the scheduler and evidence-source interfaces, capabili
 5. REQ-SCH-005: Duration MUST be available only when both start and end are known. While one of them is not known yet, the duration is not known yet; otherwise it MUST be unavailable with the reason of the missing side.
 6. REQ-SCH-006: A task identifier MUST be deterministic from the scheduler's own identity of the task, stable across restarts and re-discovery, unique across all schedulers, and MUST NOT contain command text or arguments.
 7. REQ-SCH-007: Every scheduler integration MUST declare, for each capability (list own tasks, list system tasks, list other users' tasks, next run, triggered, running, completed, exit status, confirmed success, missed, past history, definition changes), whether it is event-driven, polled (with interval), derived, or unavailable (with a reason and, for permission reasons, what would grant access).
-8. REQ-SCH-008: Commands and arguments MUST be hidden in every textual representation by default and MUST be revealed only on an explicit request for a single task.
+8. REQ-SCH-008: Commands and arguments MUST be hidden in every textual representation by default and MUST be revealed only on an explicit request for a single task. A task name derived from the program name (REQ-CRN-018) is not command text.
 9. REQ-SCH-009: Environment assignments found in task definitions MUST be represented by name only; their values MUST NOT be retained.
 10. REQ-SCH-010: Each scheduler integration MUST report its health as active, degraded (listing missing capabilities), unavailable (with a reason), or not installed. A scheduler that is not installed MUST NOT be reported as a failure.
 11. REQ-SCH-011: Discovery results MUST carry the tasks found and the list of places that could not be read, with the reason, so that partial discovery is never presented as complete.

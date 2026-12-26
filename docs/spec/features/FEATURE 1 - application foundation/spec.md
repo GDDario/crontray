@@ -20,7 +20,7 @@ This feature establishes architectural capability only: process lifecycle, direc
 8. REQ-FND-008: The settings file MUST be loaded at startup. A missing file MUST yield defaults without error. An unreadable or invalid file MUST yield defaults, MUST NOT be overwritten automatically, and MUST record a settings warning for display. Saving MUST be atomic and MUST preserve keys the application does not recognize.
 9. REQ-FND-009: Current time and new identifiers MUST be obtained through replaceable providers so that every behavior can be tested deterministically.
 10. REQ-FND-010: An automated check MUST fail when a module depends on a module the architecture forbids.
-11. REQ-FND-011: An automated check MUST fail when a contract scenario (not marked manual) has no bound test, or when a test references a scenario that does not exist.
+11. REQ-FND-011: An automated check MUST fail when a contract scenario (not marked manual) has no bound test although every plan task that lists it is complete, when such a scenario is listed in no plan task, or when a test references a scenario that does not exist. Scenarios of unfinished tasks MUST NOT make it fail.
 12. REQ-FND-012: Continuous integration MUST run formatting, linting with warnings as errors, all tests, and dependency policy checks on every push and pull request.
 13. REQ-FND-013: An unrecoverable startup failure MUST be logged with its error kind and reported on standard error with a human-readable message, and the process MUST exit with a non-zero status; it MUST NOT leave partial files with broader permissions.
 14. REQ-FND-014: Only one Crontray MUST run per operating system user, across all of that user's graphical sessions. A second launch MUST report that Crontray is already running, bring the running one forward when it is in the same session and has a visible surface, and exit with status 0 within 2 seconds. A crash MUST NOT prevent the next launch.
@@ -65,7 +65,7 @@ This feature establishes architectural capability only: process lifecycle, direc
 | REQ-FND-008 | CT-FND-11, CT-FND-12, CT-FND-13 |
 | REQ-FND-009 | CT-FND-14 |
 | REQ-FND-010 | CT-FND-15 |
-| REQ-FND-011 | CT-FND-16 |
+| REQ-FND-011 | CT-FND-16, CT-FND-29, CT-FND-30, CT-FND-31 |
 | REQ-FND-012 | CT-FND-17 |
 | REQ-FND-013 | CT-FND-18, CT-FND-28 |
 | REQ-FND-014 | CT-FND-02, CT-FND-03, CT-FND-19, CT-FND-20 |

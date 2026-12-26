@@ -12,13 +12,13 @@ Crontray turns raw observations from every scheduler and evidence source into a 
 - As a user, I want to pause monitoring and resume it without losing track.
 
 ## Scope and exclusions
-The platform-independent engine: event intake, execution lifecycle, task status derivation, missed-run inference, definition change tracking, observation coverage, pause/resume, acknowledgement, resilience, and publication of state. It does not read any OS source (Features 3, 4, 7, 14, 15), write history (Feature 8 — the engine emits record effects), or notify (Feature 11 — the engine emits notification candidates).
+The platform-independent engine: event intake, execution lifecycle, task status derivation, missed-run inference, definition change tracking, observation coverage, pause/resume, acknowledgement, resilience, and publication of state. It does not read any OS source (Features 3, 4, 7, 14), write history (Feature 8 — the engine emits record effects), or notify (Feature 11 — the engine emits notification candidates).
 
 ## Requirements
 1. REQ-MON-001: The engine MUST process observations from all scheduler integrations and evidence sources through one deterministic decision function: the same ordered observations and times MUST always produce the same state and effects.
 2. REQ-MON-002: An execution MUST move only forward through triggered → running → finished, and only on evidence of that step (or of a later step, which implies earlier steps without inventing their times). Evidence for the same run from different sources MUST be merged into one execution using the scheduler's run identity when available, otherwise the task plus a start-time tolerance of 2 seconds.
-3. REQ-MON-003: Each task's current status MUST be derived as: disabled if the task is disabled; running if it has an execution in progress; failed if its latest concluded execution failed and is not acknowledged; attention if any attention reason applies (missed run, scheduler not running, definition problem, monitoring interrupted during a run); never run if no execution or last run is known; unverified if the latest concluded execution has result unknown; succeeded if it is confirmed successful; otherwise idle.
-4. REQ-MON-004: A run MUST be recorded as missed only when all of these hold: the task is enabled and has a time-based schedule with an expected run time T; the scheduler does not catch up missed runs, or its catch-up window has passed; Crontray had a working trigger evidence source for the task continuously from before T until T plus the grace period; the computer was running and not suspended for that whole interval; and no trigger evidence arrived. The grace period MUST be 5 minutes plus any randomized delay and accuracy the scheduler declares. A scheduler-reported missed run MUST also be recorded as missed.
+3. REQ-MON-003: Each task's current status MUST be derived as: disabled if the task is disabled; running if it has an execution in progress; failed if its latest concluded execution failed and is not acknowledged; attention if any attention reason applies (missed run, scheduler not running, definition problem, monitoring interrupted during a run); never run if no execution, not even an ambiguous one that names the task as a candidate, and no last run is known; unverified if the latest concluded execution has result unknown, or if an ambiguous execution that names the task as a candidate is newer than it; succeeded if it is confirmed successful; otherwise idle.
+4. REQ-MON-004: A run MUST be recorded as missed only when all of these hold: the task is enabled and has a time-based schedule with an expected run time T that is not marked approximate; the scheduler does not catch up missed runs, or its catch-up window has passed; Crontray had a working trigger evidence source for the task continuously from before T until T plus the grace period; the computer was running and not suspended for that whole interval; and no trigger evidence arrived, not even for an ambiguous execution that names the task as a candidate. The grace period MUST be 5 minutes plus any randomized delay and accuracy the scheduler declares. A scheduler-reported missed run MUST also be recorded as missed.
 5. REQ-MON-005: When a running execution ends with a signal, core dump, out-of-memory kill, or watchdog, it MUST be recorded as failed with an unexpected-termination flag.
 6. REQ-MON-006: When the evidence source for a running execution becomes unavailable, or Crontray stops while the execution runs, and later evidence does not resolve it, the execution MUST end as result unknown with reason "monitoring interrupted" and its task MUST show attention until a later execution concludes.
 7. REQ-MON-007: Task registration, removal, and configuration changes MUST be recorded as task change records with the time they were observed and, for changes, which aspects changed (schedule, command, enabled state, account, other) — never the old or new command text.
@@ -46,6 +46,8 @@ The platform-independent engine: event intake, execution lifecycle, task status 
 - Clock jumps backward → times are taken from evidence, not from receipt; expected-run timers rescheduled.
 - Suspend at T−1 min, resume at T+30 min, no trigger → not missed (host not running).
 - Persistent timer whose run at T was missed during downtime and ran at boot → not missed; a normal execution.
+- An ambiguous run may have been the expected one → no missed run is claimed; the task is unverified, because Crontray cannot tell.
+- Expected time marked approximate (daylight-saving change, monotonic timer) → no missed run is inferred for it.
 - Two runs overlap (previous still running) → two executions.
 - Scheduler reports "skipped because already running" → skipped execution, not failure.
 
@@ -54,8 +56,8 @@ The platform-independent engine: event intake, execution lifecycle, task status 
 | --- | --- |
 | REQ-MON-001 | CT-MON-01 |
 | REQ-MON-002 | CT-MON-02, CT-MON-03, CT-MON-04 |
-| REQ-MON-003 | CT-MON-05, CT-MON-25 |
-| REQ-MON-004 | CT-MON-06, CT-MON-07, CT-MON-08, CT-MON-09, CT-MON-10 |
+| REQ-MON-003 | CT-MON-05, CT-MON-25, CT-MON-26 |
+| REQ-MON-004 | CT-MON-06, CT-MON-07, CT-MON-08, CT-MON-09, CT-MON-10, CT-MON-26, CT-MON-27 |
 | REQ-MON-005 | CT-MON-11 |
 | REQ-MON-006 | CT-MON-12 |
 | REQ-MON-007 | CT-MON-13 |

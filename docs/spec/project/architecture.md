@@ -35,9 +35,9 @@ presentation on top:
 │  app/ (composition root, use cases, AppState store, settings)        │
 │  monitor/ (engine: event intake → reducer → history log → publish)   │
 └────────────────────────────────┬─────────────────────────────────────┘
-                                 │ depends on ports (traits)
+                                 │ depends on ports (scheduler/traits.rs)
 ┌───────────────────────────── Domain ─────────────────────────────────┐
-│  scheduler/models.rs   scheduler/traits.rs   monitor/events.rs        │
+│  scheduler/models.rs   monitor/events.rs   monitor/reducer.rs        │
 │  status derivation, aggregation, Availability<T>, Evidence           │
 └────────────────────────────────▲─────────────────────────────────────┘
                                  │ implement ports
@@ -82,7 +82,7 @@ src/
 │   ├── traits.rs           # SchedulerProvider, EvidenceSource, ports
 │   ├── models.rs           # ScheduledTask, TaskExecution, Availability, Evidence…
 │   ├── capabilities.rs     # ProviderCapabilities, ProviderHealth, restrictions
-│   ├── mock.rs             # MockProvider (cfg test / feature "mock")
+│   ├── mock.rs             # MockProvider (cfg test / feature "mock-provider")
 │   ├── linux/              # cfg(target_os = "linux")
 │   │   ├── mod.rs
 │   │   ├── cron.rs         # crontab discovery (I/O)
@@ -121,7 +121,7 @@ is implemented (constitution §11).
 
 ### 4.1 Domain
 
-`scheduler/models.rs`, `scheduler/traits.rs`, `scheduler/capabilities.rs`,
+`scheduler/models.rs`, `scheduler/capabilities.rs`,
 `monitor/events.rs`, `monitor/reducer.rs`, `monitor/status.rs`,
 `notifications/mod.rs` (policy only).
 
@@ -132,14 +132,18 @@ is implemented (constitution §11).
 
 ### 4.2 Ports
 
-Traits defined in the domain and implemented by adapters:
+Traits implemented by adapters. The scheduler ports are in
+`scheduler/traits.rs`. They use only domain types in their signatures, plus
+`async-trait` and `CancellationToken` (`tokio-util`), because their operations
+are asynchronous and cancellable. They never use a runtime, spawn a task, or do
+I/O. Domain modules (§4.1) do not depend on them.
 
 | Port | Purpose | Implemented by |
 | --- | --- | --- |
 | `SchedulerProvider` | Discover tasks, report capabilities, stream observations | cron, anacron, systemd, Task Scheduler, mock |
 | `EvidenceSource` | Execution evidence that is not the scheduler itself (journal, event log) | journald, Windows event log |
 | `ExecutionStore` | Record and query executions and task snapshots | history log file |
-| `Notifier` | Show a desktop notification | freedesktop, WinRT toast, UserNotifications |
+| `Notifier` | Show a desktop notification | freedesktop, WinRT toast |
 | `Clock` | Current UTC time | system clock, fixed clock in tests |
 | `IdGenerator` | UUIDv7 for new executions | `uuid` v7, sequential in tests |
 | `LogReader` | Bounded, on-demand log lines for a task | journald, event log |

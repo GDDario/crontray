@@ -132,7 +132,7 @@ aggregation) MUST remain independent from infrastructure concerns.
 Domain code MUST NOT depend directly on:
 
 * GTK or any other UI toolkit;
-* D-Bus, COM, Objective-C runtimes, or other IPC/OS APIs;
+* D-Bus, COM, or other IPC/OS APIs;
 * the history log format or any storage mechanism;
 * the async runtime;
 * the file system.

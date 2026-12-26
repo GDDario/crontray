@@ -4,7 +4,7 @@
 Constitution (§4 truthfulness, §6 domain integrity), `architecture.md` §4–§5, `conventions.md` §6, §14, `platform-analysis.md` §4–§5, ADR 0004. Feature 1 must be complete.
 
 ## Architecture impact
-Adds the domain core: `scheduler/models.rs`, `scheduler/traits.rs`, `scheduler/capabilities.rs`, `scheduler/mod.rs` (registry), `scheduler/mock.rs`, `monitor/events.rs` (event type only). No adapters, no storage. These modules may depend only on `core/` and std/serde/jiff/sha2.
+Adds the domain core: `scheduler/models.rs`, `scheduler/traits.rs`, `scheduler/capabilities.rs`, `scheduler/mod.rs` (registry), `scheduler/mock.rs`, `monitor/events.rs` (event type only). No adapters, no storage. These modules may depend only on `core/` and std/serde/jiff/sha2; the ports in `scheduler/traits.rs` may also use `async-trait` and `tokio-util` (`architecture.md` §4.2).
 
 ## Data model changes
 ```rust
@@ -62,7 +62,7 @@ pub enum Support { Event, Poll { interval: Duration }, Derived, Unavailable(Unav
 pub enum ProviderHealth { Active, Degraded { missing: Vec<Capability> }, Unavailable(Unavailable), NotInstalled }
 pub struct Discovery { tasks: Vec<ScheduledTask>, unreadable: Vec<Restriction> }
 ```
-`PlatformMetadata` variants hold only typed fields defined by Features 3/4/14/15 (empty structs now). `EvidenceRef` and `RunKey` get their variants in Features 7 and 14.
+`PlatformMetadata` variants hold only typed fields defined by Features 3/4/14 (empty structs now). `EvidenceRef` and `RunKey` get their variants in Features 7 and 14.
 
 ## Interfaces
 ```rust

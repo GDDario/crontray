@@ -31,8 +31,8 @@ code.
   (`rust-version`) and changes only with a commit that says so.
 * `rustfmt` with default settings; no `rustfmt.toml` overrides without an ADR.
 * `clippy` with `-D warnings`. Crate-level lints in `lib.rs`:
-  `#![forbid(unsafe_code)]` everywhere except modules that wrap FFI, which use
-  `#[allow(unsafe_code)]` locally and document each `unsafe` block with a
+  `#![deny(unsafe_code)]` everywhere except modules that wrap FFI, which use
+  `#[allow(unsafe_code)]` locally (`forbid` would reject that) and document each `unsafe` block with a
   `// SAFETY:` comment.
 
 ---
@@ -183,6 +183,8 @@ Before adding a crate, the feature plan MUST state:
   (`CRON_TZ`, `SHELL`, `PATH`). Values are never stored.
 * The history log stores task identity, names, schedules, and a SHA-256
   fingerprint of each definition — not command lines, arguments, or output.
+  The program name used as a cron task's derived name is allowed
+  (REQ-CRN-018).
 * History log values are always written through `history::format::encode`,
   which escapes them so no value can break a line or forge a field.
   Hand-built history lines are forbidden.
@@ -322,9 +324,15 @@ Feature: <feature name>
   each carries the id prefix.
 * Contract tests live in `tests/contract/<prefix>_contract.rs` when they
   exercise more than one module; otherwise next to the unit in `#[cfg(test)]`.
-* `tests/contract_coverage.rs` parses every `contract.md`, collects ids not
-  tagged `@manual`, and fails if any id has no test with that prefix, or if a
-  test references an id that does not exist.
+* `tests/contract_coverage.rs` parses every `contract.md` and `plan.md`. A
+  scenario is **due** once every plan task that lists it has all of its
+  checklist items ticked. The check fails if:
+  * a due scenario that is not tagged `@manual` has no test with that prefix;
+  * a scenario that is not tagged `@manual` is listed in no plan task, since it
+    would never become due;
+  * a test references an id that does not exist.
+
+  Features that have not started therefore do not fail the gate.
 
 ---
 

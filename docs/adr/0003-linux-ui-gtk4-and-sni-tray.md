@@ -15,20 +15,19 @@ KDE supports it natively; GNOME needs the AppIndicator extension.
 ## Decision
 
 - Tray: StatusNotifierItem + `com.canonical.dbusmenu`, implemented with the
-  `ksni` crate (pure Rust, zbus-based) `[ASSUMPTION: ksni over a hand-written
-  zbus SNI implementation; revisit if ksni lags zbus versions]`.
+  `ksni` crate (pure Rust, zbus-based) instead of a
+  hand-written zbus SNI implementation (revisit if ksni lags zbus versions).
   `ItemIsMenu = true`; icon by name from the installed theme path plus
   embedded pixmaps as fallback.
 - Windows (dashboard, tasks, history, logs, settings, about): GTK4 via
-  `gtk4-rs`, plain GTK (no libadwaita) to follow the user's GTK theme on any desktop
-  `[ASSUMPTION: no libadwaita]`.
+  `gtk4-rs`, plain GTK (no libadwaita) to follow the user's GTK theme on any desktop.
 - The window is created lazily on first open and destroyed on close; the
   process stays alive in the tray.
-- Single instance via `GtkApplication` with a D-Bus application id
-  `[ASSUMPTION: io.github.gddario.Crontray]`; a second launch activates the
-  existing instance.
+- Single instance per user through the lock file of Feature 1. `GtkApplication`
+  with the D-Bus application id `io.github.gddario.Crontray` lets a second
+  launch in the same session activate the existing instance.
 - View models are toolkit-free (`ui/*.rs`), so Windows can reuse
-  them with a different view layer (decided in Features 14 and 15).
+  them with a different view layer (decided in Feature 14).
 - If no `StatusNotifierWatcher` is present, Crontray opens the dashboard
   window and shows a persistent notice explaining that no compatible tray host
   was found and how to add one (XFCE Status Tray plugin, GNOME extension).

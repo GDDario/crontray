@@ -39,7 +39,7 @@ What can actually be observed on each platform, and what needs extra permissions
 | 1 | Linux tray interface | `FEATURE 5 - linux tray interface` |
 | 2 | Execution monitoring engine | `FEATURE 6 - execution monitoring engine` |
 | 2 | Linux execution evidence | `FEATURE 7 - linux execution evidence` |
-| 2 | SQLite persistence | `FEATURE 8 - sqlite persistence` |
+| 2 | Execution history log | `FEATURE 8 - execution history log` |
 | 2 | Dashboard and task views | `FEATURE 9 - dashboard and task views` |
 | 3 | Execution history and logs | `FEATURE 10 - execution history and logs` |
 | 3 | Desktop notifications | `FEATURE 11 - desktop notifications` |
@@ -47,6 +47,29 @@ What can actually be observed on each platform, and what needs extra permissions
 | 3 | Settings and about | `FEATURE 13 - settings and about` |
 | 4 | Windows Task Scheduler support | `FEATURE 14 - windows task scheduler support` |
 | 5 | Performance and release | `FEATURE 15 - performance and release` |
+
+## Where Crontray keeps its data
+
+Crontray uses no database. Everything is in one owner-only directory in your
+home, `~/.crontray/` (Windows: `%USERPROFILE%\.crontray\`), except the autostart
+entry that Linux desktops need while start at login is on:
+
+| File | Purpose |
+| --- | --- |
+| `~/.crontray/history.log` | Execution history: plain text, one record per line, kept for the configured retention |
+| `~/.crontray/history-<UTC time>.log` | Only if another file replaced `history.log` while Crontray was running: that file, kept unchanged. Crontray never deletes it and retention does not apply, so remove it yourself |
+| `~/.crontray/settings.toml` | Settings |
+| `~/.crontray/logs/crontray.log` | Crontray's own diagnostic log (rotated) |
+| `~/.crontray/crontray.lock` | Empty; makes sure only one Crontray runs per user |
+| `~/.config/autostart/io.github.gddario.Crontray.desktop` | Only on Linux, and only while start at login is on |
+
+Exit Crontray before you edit `history.log`. Many editors save by putting a new
+file in place of the old one, and a running Crontray then starts a new history.
+
+Command lines, environment values, and process output are never written to any
+of these files. Only the program name of a cron job (for example `pg_dump`) is
+kept, because it is the task's name. To remove all Crontray data, turn off start at login,
+exit Crontray, and delete `~/.crontray/`.
 
 ## How this project is built
 

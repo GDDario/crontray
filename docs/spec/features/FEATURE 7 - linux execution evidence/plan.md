@@ -7,17 +7,18 @@ Constitution §4, `platform-analysis.md` §2.1–§2.3, `threat-model.md` (forge
 ```text
 src/scheduler/linux/systemd_runs.rs   # service lifecycle observer on SystemdBus (Feature 4 port)
 src/scheduler/linux/journal.rs        # JournalSource port + libsystemd implementation (sd-journal)
-src/scheduler/linux/journal_cron.rs   # pure: trusted entry → CronObservation (start, session close, failure line)
+src/scheduler/linux/journal_cron.rs   # pure: trusted entry → CronObservation (session open, start, session close, failure line)
 src/scheduler/linux/journal_systemd.rs# pure: systemd unit records → service run observations (backfill)
+src/scheduler/linux/cron_sessions.rs  # pure: links start and end records by cron session (REQ-LXE-015 to 017)
 src/scheduler/linux/attribution.rs    # pure: cron observation + discovered tasks → Attribution
 src/scheduler/linux/host_activity.rs  # logind PrepareForSleep + boot_id → HostActivity events
 src/scheduler/linux/distro.rs         # os-release → distribution family → journal group hint
 ```
-`JournalEvidenceSource` implements `EvidenceSource`; `SystemdRunObserver` is part of `SystemdTimerProvider.start_monitoring`. Cursor persistence through a `CursorStore` port (in-memory until Feature 8 provides SQLite).
+`JournalEvidenceSource` implements `EvidenceSource`; `SystemdRunObserver` is part of `SystemdTimerProvider.start_monitoring`. The cursor is saved with the observations it covers through `ExecutionStore::record` (in-memory until Feature 8).
 
 ## Data model changes
 - `EvidenceRef::{JournalCursor(String), SystemdInvocation(String)}`
-- `RunKey::{SystemdInvocation(String), CronChild { boot_id, pid, started_at }, AnacronJob { boot_id, job_id, started_at }}`
+- `RunKey::{SystemdInvocation(String), CronSession { boot_id, session_pid, opened_at }, AnacronJob { boot_id, job_id, started_at }}`
 - `TaskScope::OtherUser` observed-only tasks: `ScheduledTask` with `schedule.kind = Unknown`, `metadata = Cron(CronMeta { observed_only: true, .. })`.
 - `CronMeta.batch_dir` for periodic directory batch runs; `ObservationCoverage` "not individually observable" for scripts.
 
@@ -45,12 +46,12 @@ The journal reader runs on one dedicated OS thread (sd-journal is not `Send`-saf
 | logind `PrepareForSleep` | unprivileged | Event |
 | `/proc/sys/kernel/random/boot_id`, `/etc/os-release` | world-readable | read once |
 
-Field filters for journal reads: `_SYSTEMD_UNIT`, `UNIT`, `USER_UNIT`, `INVOCATION_ID`, `_COMM`, `_UID`, `_PID`, `_BOOT_ID`, `__REALTIME_TIMESTAMP`, `JOB_RESULT`, `EXIT_STATUS`/`EXIT_CODE` [VERIFY], `MESSAGE_ID`, `MESSAGE` (parsed in place for cron/anacron, never retained).
+Field filters for journal reads: `_SYSTEMD_UNIT`, `UNIT`, `USER_UNIT`, `INVOCATION_ID`, `_COMM`, `_UID`, `_PID`, `_AUDIT_SESSION`, `_BOOT_ID`, `__REALTIME_TIMESTAMP`, `JOB_RESULT`, `EXIT_STATUS`/`EXIT_CODE` [VERIFY], `MESSAGE_ID`, `MESSAGE` (parsed in place for cron/anacron, never retained).
 
 ## Dependencies
 | Crate | Why |
 | --- | --- |
-| `systemd` (feature `journal`, links libsystemd) [ASSUMPTION] | Native sd-journal access with cursors and wait; no stable pure-Rust journal reader. Requires `libsystemd-dev` at build time. Parses untrusted data → threat model already covers it |
+| `systemd` (feature `journal`, links libsystemd) | Native sd-journal access with cursors and wait; no stable pure-Rust journal reader. Requires `libsystemd-dev` at build time. Parses untrusted data → threat model already covers it |
 
 ## Testing strategy
 - Unit: `journal_cron` and `journal_systemd` from synthetic field fixtures (Debian and cronie variants; forged-entry fixtures); `attribution`; distro hint table.
@@ -59,7 +60,7 @@ Field filters for journal reads: `_SYSTEMD_UNIT`, `UNIT`, `USER_UNIT`, `INVOCATI
 - `@manual`: verify on Debian 13 and Fedora 43 with cron jobs and `-L` levels; record exact log wording in `platform-analysis.md`.
 
 ## Security and performance constraints
-- Trusted-origin check precedes any `MESSAGE` parsing.
+- Trusted-origin check precedes any `MESSAGE` parsing. Entries from root without `_COMM`, `_SYSTEMD_UNIT`, and `_AUDIT_SESSION` are parsed only to compare them with open cron sessions (REQ-LXE-016).
 - `MESSAGE` text never leaves the parsing function; command text from it is fingerprinted and compared, then dropped.
 - Journal thread idle cost: blocked in `sd_journal_wait`, zero wake-ups.
 - Backfill of 7 days processes in the background at low priority; tray is shown before backfill completes.
@@ -85,9 +86,9 @@ Field filters for journal reads: `_SYSTEMD_UNIT`, `UNIT`, `USER_UNIT`, `INVOCATI
 - [ ] Refactor
 
 ### Task 3: Cron and anacron entry parsing with trusted origin
-**What to build:** `journal_cron.rs` for Debian cron and cronie start/end/failure records and anacron start/terminate records.
-**Files likely affected:** `src/scheduler/linux/journal_cron.rs`, fixtures
-**Contract scenarios:** CT-LXE-04, CT-LXE-05, CT-LXE-06, CT-LXE-10
+**What to build:** `journal_cron.rs` for Debian cron and cronie start/end/failure records and anacron start/terminate records; `cron_sessions.rs` to link them.
+**Files likely affected:** `src/scheduler/linux/journal_cron.rs`, `src/scheduler/linux/cron_sessions.rs`, fixtures
+**Contract scenarios:** CT-LXE-04, CT-LXE-05, CT-LXE-06, CT-LXE-10, CT-LXE-19, CT-LXE-20, CT-LXE-21
 **Dependencies:** Task 2
 - [ ] Write failing tests including forged entries
 - [ ] Implement
@@ -96,7 +97,7 @@ Field filters for journal reads: `_SYSTEMD_UNIT`, `UNIT`, `USER_UNIT`, `INVOCATI
 ### Task 4: Attribution, observed-only tasks, batch runs
 **What to build:** `attribution.rs`; observed-only tasks; periodic batch attribution and coverage note.
 **Files likely affected:** `src/scheduler/linux/attribution.rs`, `src/scheduler/linux/cron.rs`
-**Contract scenarios:** CT-LXE-07, CT-LXE-08, CT-LXE-09, CT-LXE-11
+**Contract scenarios:** CT-LXE-07, CT-LXE-08, CT-LXE-09, CT-LXE-11, CT-LXE-22
 **Dependencies:** Task 3
 - [ ] Write failing tests
 - [ ] Implement
@@ -121,12 +122,14 @@ Field filters for journal reads: `_SYSTEMD_UNIT`, `UNIT`, `USER_UNIT`, `INVOCATI
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm the observed-only task behavior and the 7-day first-start backfill; both change what users see on first launch.
+Reviewed 2026-12-07. One MEDIUM assumption, added 2026-12-26, is open.
 
 ## Assumptions to review
 1. Assumption: Cron runs seen in the journal for accounts whose crontab is unreadable create observed-only tasks — Impact: HIGH (reveals other users' job runs that the journal already exposes to the reader)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: The `systemd` crate (libsystemd) is used for journal access — Impact: MEDIUM (adds a C library build dependency)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: First start backfills 7 days of journal history — Impact: LOW
+   Assumption answer: Confirmed (2026-12-07).
+4. Assumption: A cron start record without origin data counts when root wrote it and it fits a cron session of the same account opened at most 2 seconds earlier; otherwise short jobs would be lost — Impact: MEDIUM [VERIFY on Debian 13 and Fedora 43]
    Assumption answer: Pending

@@ -25,7 +25,9 @@ This project follows Spec-Driven Development with contract-driven TDD.
 - Rust (stable, edition 2024)
 - GTK4 (Linux windows), StatusNotifierItem (Linux tray)
 - Tokio, zbus, tracing
-- SQLite (rusqlite, bundled)
+- Plain-text history log file (`~/.crontray/history.log`); no database; all
+  Crontray files under `~/.crontray/`, never XDG directories, except the
+  desktop autostart entry while start at login is on
 - Native Windows APIs for the Windows adapters
 
 ## Commands
@@ -37,7 +39,7 @@ cargo fmt --all -- --check                               # formatting gate
 cargo clippy --all-targets --all-features -- -D warnings # lint gate (warnings are blocking)
 cargo test --all-features                                # all unit, contract and architecture tests
 cargo test ct_crn_                                       # every test bound to the CT-CRN-* scenarios
-cargo test --test contract_coverage                      # every contract scenario has a bound test
+cargo test --test contract_coverage                      # every scenario of a finished task has a bound test
 cargo test -- --ignored                                  # real-OS integration tests (never needs root)
 cargo deny check                                         # licenses, advisories, bans
 ```
@@ -142,11 +144,11 @@ For bug fixes:
   never elevate; never modify tasks. Helper binaries only from the allow-list,
   absolute path, fixed args, no shell.
 - **Sensitive data**: commands/arguments are `SensitiveText` (redacted
-  `Debug`/`Display`); env values never stored; commands never persisted to
-  SQLite; `tracing` messages are fixed literals with allow-listed fields.
+  `Debug`/`Display`); env values never stored; commands never written to
+  the history log, except a cron job's program name as its task name (REQ-CRN-018); `tracing` messages are fixed literals with allow-listed fields.
 - **Dependency direction** (`architecture.md` §5): domain
   (`scheduler/models.rs`, `monitor/reducer.rs`, `monitor/status.rs`) depends on
-  nothing platform/IO; UI never reaches adapters or the database; adapters never
+  nothing platform/IO; UI never reaches adapters or the history log; adapters never
   reach UI/app. `tests/architecture.rs` enforces it.
 - **Composition root**: only `src/app/mod.rs` constructs concrete adapters.
   Everything else receives ports (traits) by constructor.
@@ -159,7 +161,8 @@ For bug fixes:
   the `Clock` port.
 - **IDs**: `TaskId` deterministic from scheduler identity; `ExecutionId` UUIDv7
   via injected generator.
-- **Schema**: versioned migrations only; never auto-reset user data.
+- **History log**: versioned header, records written only through the
+  encoder, atomic compaction; never auto-reset or truncate it.
 - **Tests** never require root, a real scheduler, a session bus, a display or
   network; real-OS tests are `#[ignore]`.
 

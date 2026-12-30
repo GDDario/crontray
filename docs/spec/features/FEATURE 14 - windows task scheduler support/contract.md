@@ -98,7 +98,7 @@ Feature: Windows Task Scheduler support
   Scenario: Crontray runs unelevated with private storage
     When Crontray starts as a standard user
     Then no elevation prompt appears
-    And the data, settings, and log folders grant access only to the current user and the system
+    And the folder "%USERPROFILE%\.crontray" and its "logs" folder grant access only to the current user and the system
 
   @CT-WIN-13 @req:REQ-WIN-011 @contract @windows
   Scenario: Start at login uses the user's own run registration

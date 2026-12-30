@@ -17,7 +17,7 @@ src/app/state.rs           # AppState gains tasks, provider health, paused/start
 src/app/events.rs          # AppCommand::{OpenPage(Page), Refresh, Exit}
 assets/icons/              # crontray-{ok,busy,failed,off}.svg + PNG 16–48
 ```
-Feature 1's zbus single-instance mechanism is replaced by `GtkApplication` (same application id); CT-FND-02/03 must stay green.
+The activation part of Feature 1's single instance moves from zbus to `GtkApplication` (same application id); its lock file stays. A second launch that has nothing to bring forward, for example from another graphical session, shows "Crontray is already running" in a small window before it exits. CT-FND-02, CT-FND-03, and CT-FND-19 must stay green.
 
 Before Feature 6 exists, the engine only performs discovery: tasks are Idle/Disabled/Attention, so red never occurs; that is correct, not a placeholder.
 
@@ -42,7 +42,7 @@ Session bus: `org.kde.StatusNotifierWatcher` (presence + `NameOwnerChanged` to d
 | --- | --- |
 | `ksni` | SNI + dbusmenu over zbus (ADR 0003) |
 | `gtk4` | Linux window toolkit mandated by the brief |
-| `resvg` (build-time only, via `build.rs`) [ASSUMPTION] | Render SVG icons to PNG sizes so pixmaps exist when the icon theme path is not honored |
+| `resvg` (build-time only, via `build.rs`) | Render SVG icons to PNG sizes so pixmaps exist when the icon theme path is not honored |
 
 ## Testing strategy
 - Unit: `derive` (table + property: never green when a failed unacknowledged task exists), `icon_for`, `build_menu`, tooltip text, view models.
@@ -93,7 +93,7 @@ Session bus: `org.kde.StatusNotifierWatcher` (presence + `NameOwnerChanged` to d
 - [ ] Refactor
 
 ### Task 5: Window shell, task list, About
-**What to build:** `GtkApplication` (replacing Feature 1 single-instance), window with navigation, AllTasks and About pages, no-tray notice.
+**What to build:** `GtkApplication` (replacing Feature 1's zbus activation), window with navigation, AllTasks and About pages, no-tray notice.
 **Files likely affected:** `src/ui/*`, `src/ui/gtk/*`, `src/app/mod.rs`
 **Contract scenarios:** CT-TRY-10, CT-TRY-11, CT-TRY-16, CT-TRY-17
 **Dependencies:** Task 4
@@ -112,19 +112,19 @@ Session bus: `org.kde.StatusNotifierWatcher` (presence + `NameOwnerChanged` to d
 - [ ] Panel restart re-registers icon
 
 ## Review checkpoint
-Confirm that degraded monitoring keeps the color unchanged, and the desktop/version matrix, before Task 1.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Degraded monitoring does not change the tray color; it is always stated in tooltip and menu — Impact: HIGH (otherwise users without journal access see permanent yellow)
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: Menu entries for pages not yet delivered are omitted — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Supported desktops are XFCE 4.18+, KDE Plasma 6, GNOME with an SNI extension — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: SVG icons are rendered to PNG at build time with `resvg` — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07), on the condition of better performance: met, because no SVG is rendered while the application runs.
 5. Assumption: A failure clears from red when the task's next concluded execution succeeds, without acknowledgement — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 
 ## Verification log
 | Date | Environment | Result |

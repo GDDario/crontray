@@ -23,11 +23,11 @@ Feature: Dashboard and task views
     And the last execution is "report" at 11:59:00
     And the next scheduled execution is "report" at 13:00:00
 
-  @CT-DSH-02 @req:REQ-DSH-002 @contract
+  @CT-DSH-18 @req:REQ-DSH-002 @contract
   Scenario: Period counts are unavailable when history is unavailable
-    Given history storage is unavailable because the database is damaged
+    Given history is unavailable because the history log was created by a newer version
     When the dashboard is shown
-    Then the successful, failed, and unverified counts are shown as unavailable with reason "database damaged"
+    Then the successful, failed, and unverified counts are shown as unavailable with reason "created by a newer version"
     And they are not shown as 0
 
   @CT-DSH-03 @req:REQ-DSH-003 @unit
@@ -43,7 +43,6 @@ Feature: Dashboard and task views
     And history is not being saved
     When the dashboard is shown
     Then a banner names "cron execution results unavailable: journal access required" and "history is not being saved"
-    And the banner links to the permissions page
 
   @CT-DSH-05 @req:REQ-DSH-005 @unit
   Scenario: Filters combine
@@ -73,6 +72,8 @@ Feature: Dashboard and task views
       | 0 0 * * 0              | weekly              |
       | 0 0 1 * *              | monthly             |
       | 0 0 1 1 *              | less often          |
+      | 0 0 29 2 *             | less often          |
+      | 0 0 31 2 *             | irregular/unknown   |
       | @reboot                | at boot             |
       | OnBootSec=15min        | at boot             |
 
@@ -150,11 +151,15 @@ Feature: Dashboard and task views
     And every status is announced in words
 ```
 
+## Withdrawn identifiers
+| Identifier | Earlier meaning | Now |
+| --- | --- | --- |
+| CT-DSH-02 | Counts unavailable because of a damaged database | CT-DSH-18 |
+
 ## Coverage
 | Scenario | Requirements | Level | Test |
 | --- | --- | --- | --- |
 | CT-DSH-01 | REQ-DSH-001 | contract | `ct_dsh_01_dashboard_picture` |
-| CT-DSH-02 | REQ-DSH-002 | contract | `ct_dsh_02_counts_unavailable_without_history` |
 | CT-DSH-03 | REQ-DSH-003 | unit | `ct_dsh_03_unverified_not_success` |
 | CT-DSH-04 | REQ-DSH-004 | unit | `ct_dsh_04_limitations_banner` |
 | CT-DSH-05 | REQ-DSH-005 | unit | `ct_dsh_05_filters_combine` |
@@ -170,3 +175,4 @@ Feature: Dashboard and task views
 | CT-DSH-15 | REQ-DSH-012 | integration | `ct_dsh_15_filter_performance` |
 | CT-DSH-16 | REQ-DSH-013 | unit | `ct_dsh_16_sorting` |
 | CT-DSH-17 | REQ-DSH-013 | manual | manual: XFCE + Orca |
+| CT-DSH-18 | REQ-DSH-002 | contract | `ct_dsh_18_counts_unavailable_without_history` |

@@ -97,6 +97,12 @@ Feature: Permissions and read-only safety
     When 10 checks happen
     Then the diagnostic log has exactly one entry for that failure
     And Crontray is still running
+
+  @CT-PRM-13 @req:REQ-PRM-010 @unit
+  Scenario: The dashboard banner leads to the permissions page
+    Given cron execution evidence is unavailable because the journal is not readable
+    When the dashboard is shown
+    Then its limitations banner links to the permissions page
 ```
 
 ## Coverage
@@ -114,3 +120,4 @@ Feature: Permissions and read-only safety
 | CT-PRM-10 | REQ-PRM-008 | contract | `ct_prm_10_gained_access` |
 | CT-PRM-11 | REQ-PRM-008 | contract | `ct_prm_11_lost_access_degrades` |
 | CT-PRM-12 | REQ-PRM-009 | contract | `ct_prm_12_errors_logged_once` |
+| CT-PRM-13 | REQ-PRM-010 | unit | `ct_prm_13_banner_links_to_permissions` |

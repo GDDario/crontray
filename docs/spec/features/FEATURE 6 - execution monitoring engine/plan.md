@@ -18,11 +18,13 @@ Effects are applied by the engine through ports: `ExecutionStore` (Feature 8; an
 ## Data model changes
 - `SchedulerEvent` gains `HostActivity(Boot|Suspend|Resume, at)`, `EvidenceAvailability(source, Support)`, `QueueOverflow(kind)`.
 - `ExecutionObservation { kind: Triggered|Started|Finished { exit, scheduler_result }|Missed|Skipped(reason), task_ref: Attribution, run_key: Option<RunKey>, at: UtcTimestamp, evidence: Evidence, observed_live: bool }`
-- `MonitoringGap { scope: All|Integration(kind), from, to: Option<_>, cause: NotRunning|Paused|SourceUnavailable|Overflow|CursorLost }`
+- `MonitoringGap { id: GapId, scope: All|Integration(kind)|Source(EvidenceSourceKind)|History, from, to: Option<_>, cause: NotRunning|Paused|SourceUnavailable|Overflow|CursorLost|NotSaved|DamagedLine|Edited, task: Option<TaskId> }`
 - `TaskChange { task_id, at, change: Added|Removed|Changed(BTreeSet<ChangedAspect>) }`
 - `Acknowledgement { execution_id, at }`
 - `ObservationCoverage { triggered, running, completed, exit_status, confirmed_success: Support }`
-- `Effect::{PersistExecution, PersistTaskChange, PersistGap, PersistAck, NotifyCandidate(Candidate), ScheduleCheck(at, TaskId), Publish}`
+- `Effect::{RecordExecution, RecordTaskChange, RecordGap, RecordAck, NotifyCandidate(Candidate), ScheduleCheck(at, TaskId), Publish}`
+- `EngineInput` gains `HistoryReread(RestoredState)` (Feature 8, after an edit): it replaces concluded executions, acknowledgements, and gaps, and derives the task statuses again. Executions in progress stay, and nothing is a notification candidate.
+- The record effects of one intake batch go to the store together with the source position the batch leads to (Feature 8). After a queue overflow, the gap is recorded before any later position of that integration.
 
 ## Interfaces
 ```rust
@@ -46,7 +48,7 @@ None new.
 
 ## Security and performance constraints
 - Reducer handles 10 000 observations/s on the reference machine (benchmark, not a gate).
-- Recent concluded executions in memory capped at 50 per task; older ones only in the store.
+- The engine state keeps the latest 50 concluded executions per task; the full retained history is held by the history log's in-memory index (Feature 8).
 
 ## Tasks
 
@@ -62,7 +64,7 @@ None new.
 ### Task 2: Task status and acknowledgement
 **What to build:** REQ-MON-003 derivation; acknowledgement.
 **Files likely affected:** `src/monitor/status.rs`, `src/monitor/reducer.rs`
-**Contract scenarios:** CT-MON-05, CT-MON-18
+**Contract scenarios:** CT-MON-05, CT-MON-18, CT-MON-25
 **Dependencies:** Task 1
 - [ ] Write failing tests
 - [ ] Implement
@@ -71,7 +73,7 @@ None new.
 ### Task 3: Missed-run inference
 **What to build:** expected runs, gaps, host activity, catch-up rules, one-shot checks.
 **Files likely affected:** `src/monitor/missed.rs`, `src/monitor/reducer.rs`
-**Contract scenarios:** CT-MON-06, CT-MON-07, CT-MON-08, CT-MON-09, CT-MON-10, CT-MON-22
+**Contract scenarios:** CT-MON-06, CT-MON-07, CT-MON-08, CT-MON-09, CT-MON-10, CT-MON-22, CT-MON-26, CT-MON-27
 **Dependencies:** Task 2
 - [ ] Write failing tests
 - [ ] Implement
@@ -96,14 +98,16 @@ None new.
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Review the missed-run rule (REQ-MON-004) and the 5-minute "live" threshold for notifications carefully; they decide what users are alerted about.
+Reviewed 2026-12-07; assumption 5 answered on 2026-12-26. All assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: Missed runs are inferred only under the strict conditions of REQ-MON-004, with a grace period of 5 minutes plus declared delay/accuracy — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: Observations older than 5 minutes when received count as history and never produce notifications — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Evidence from different sources is merged by run identity, otherwise by task and a 2-second start tolerance — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: A run interrupted by loss of monitoring puts the task in attention until a later run concludes — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
+5. Assumption: A run whose task is unclear prevents a "missed" result for every candidate task, whose status becomes unverified — Impact: HIGH
+   Assumption answer: Confirmed (2026-12-26).

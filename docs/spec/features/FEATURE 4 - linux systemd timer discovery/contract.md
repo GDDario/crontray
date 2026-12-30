@@ -41,19 +41,11 @@ Feature: Linux systemd timer discovery
     When timers are discovered
     Then the task "backup" shows triggered unit "backup.service", schedule "Mon..Fri *-*-* 02:30:00", persistent, accuracy 1 minute, randomized delay 10 minutes, and unit file state enabled
 
-  @CT-SYD-06 @req:REQ-SYD-004 @unit @linux
+  @CT-SYD-06 @req:REQ-SYD-013 @unit @linux
   Scenario: Next run is systemd's next elapse
     Given systemd reports the next elapse of "backup.timer" as 2026-03-03T01:30:00Z
     When timers are discovered
     Then the task "backup" has next run 2026-03-03T01:30:00Z
-
-  @CT-SYD-07 @req:REQ-SYD-004 @unit @linux
-  Scenario: A purely monotonic timer without a realtime value has no wall-clock next run
-    Given the timer "warmup.timer" has only the trigger "OnBootSec=15min"
-    And systemd reports no realtime next elapse for it
-    When timers are discovered
-    Then the task "warmup" has next run unavailable with reason "not provided"
-    And its schedule shows "OnBootSec=15min"
 
   @CT-SYD-08 @req:REQ-SYD-005 @unit @linux
   Scenario: A timer that never triggered has no last run
@@ -139,7 +131,41 @@ Feature: Linux systemd timer discovery
     When its capabilities are reported
     Then listing system and own timers, next run, last trigger, and definition changes are event-driven
     And listing other users' timers is unavailable with reason "not supported"
+
+  @CT-SYD-17 @req:REQ-SYD-013 @unit @linux
+  Scenario: A relative next elapse is shown as an approximate time
+    Given the timer "tmpfiles.timer" has only the triggers "OnBootSec=15min" and "OnUnitActiveSec=1d"
+    And systemd reports its next elapse as 1 hour from now, relative to the computer's running time
+    When timers are discovered at 2026-03-03T10:00:00Z
+    Then the task "tmpfiles" has next run 2026-03-03T11:00:00Z, marked approximate
+    And its schedule shows "OnBootSec=15min" and "OnUnitActiveSec=1d"
+
+  @CT-SYD-18 @req:REQ-SYD-013 @unit @linux
+  Scenario: A timer without a next elapse has no next run
+    Given the inactive timer "warmup.timer" has only the trigger "OnBootSec=15min"
+    And systemd reports no next elapse for it
+    When timers are discovered
+    Then the task "warmup" has next run unavailable with reason "not provided"
+    And its schedule shows "OnBootSec=15min"
+
+  @CT-SYD-19 @req:REQ-SYD-013 @contract @linux
+  Scenario: Suspension moves a relative next run
+    Given the next run of "tmpfiles" is 2026-03-03T11:00:00Z, marked approximate
+    And the computer was suspended from 10:10:00Z to 10:40:00Z
+    When the computer resumes
+    Then the task "tmpfiles" has next run 2026-03-03T11:30:00Z, marked approximate
+
+  @CT-SYD-20 @req:REQ-SYD-013 @unit @linux
+  Scenario: The earliest next elapse wins
+    Given systemd reports for "motd.timer" a calendar elapse at 2026-03-03T12:00:00Z and a relative elapse that falls at 2026-03-03T10:05:00Z
+    When timers are discovered at 2026-03-03T10:00:00Z
+    Then the task "motd" has next run 2026-03-03T10:05:00Z, marked approximate
 ```
+
+## Withdrawn identifiers
+| Identifier | Earlier meaning | Now |
+| --- | --- | --- |
+| CT-SYD-07 | No next run for a timer with only monotonic triggers | CT-SYD-17, CT-SYD-18 |
 
 ## Coverage
 | Scenario | Requirements | Level | Test |
@@ -149,8 +175,7 @@ Feature: Linux systemd timer discovery
 | CT-SYD-03 | REQ-SYD-002 | contract | `ct_syd_03_user_timers` |
 | CT-SYD-04 | REQ-SYD-002 | contract | `ct_syd_04_user_manager_unreachable` |
 | CT-SYD-05 | REQ-SYD-003 | unit | `ct_syd_05_timer_details` |
-| CT-SYD-06 | REQ-SYD-004 | unit | `ct_syd_06_next_run_from_systemd` |
-| CT-SYD-07 | REQ-SYD-004 | unit | `ct_syd_07_monotonic_no_next_run` |
+| CT-SYD-06 | REQ-SYD-013 | unit | `ct_syd_06_next_run_from_systemd` |
 | CT-SYD-08 | REQ-SYD-005 | unit | `ct_syd_08_never_triggered` |
 | CT-SYD-09 | REQ-SYD-006 | unit | `ct_syd_09_enabled_state` |
 | CT-SYD-10 | REQ-SYD-007 | unit | `ct_syd_10_execution_account` |
@@ -160,3 +185,7 @@ Feature: Linux systemd timer discovery
 | CT-SYD-14 | REQ-SYD-010 | unit | `ct_syd_14_command_env_private` |
 | CT-SYD-15 | REQ-SYD-011 | unit | `ct_syd_15_not_systemd` |
 | CT-SYD-16 | REQ-SYD-012 | unit | `ct_syd_16_capability_report` |
+| CT-SYD-17 | REQ-SYD-013 | unit | `ct_syd_17_relative_elapse_converted` |
+| CT-SYD-18 | REQ-SYD-013 | unit | `ct_syd_18_no_next_elapse` |
+| CT-SYD-19 | REQ-SYD-013 | contract | `ct_syd_19_resume_recalculates` |
+| CT-SYD-20 | REQ-SYD-013 | unit | `ct_syd_20_earliest_elapse` |

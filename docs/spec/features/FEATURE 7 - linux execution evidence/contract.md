@@ -51,10 +51,11 @@ Feature: Linux execution evidence
       | a root process that is not cron          | no observation is produced       |
       | the cron daemon running as root          | a start observation is produced  |
 
-  @CT-LXE-05 @req:REQ-LXE-004 @unit @linux
+  @CT-LXE-05 @req:REQ-LXE-004 @req:REQ-LXE-015 @unit @linux
   Scenario: A cron run without logged status finishes as result unknown
-    Given the cron daemon logged "(backup) CMD (/usr/local/bin/backup.sh)" for child process 4242 at 02:30:00Z
-    When the cron daemon logs the session close for child process 4242 at 02:31:12Z
+    Given process 4240 of the cron daemon opened session 7 for account "backup"
+    And process 4242 of the cron daemon logged "(backup) CMD (/usr/local/bin/backup.sh)" in session 7 at 02:30:00Z
+    When process 4240 logs the close of session 7 at 02:31:12Z
     Then an execution of the backup cron task exists with start 02:30:00Z and end 02:31:12Z
     And its result is result unknown with reason "not provided"
     And it is not confirmed success
@@ -62,8 +63,8 @@ Feature: Linux execution evidence
   @CT-LXE-06 @req:REQ-LXE-004 @unit @linux
   Scenario: A cron failure record attaches the exit status
     Given Debian cron is configured to log failed jobs
-    And the cron daemon logged the start of child process 4242
-    When the cron daemon logs that child process 4242 failed with exit status 3
+    And the cron daemon logged the start of a job in session 7
+    When the cron daemon logs that the job of session 7 failed with exit status 3
     Then the execution's result is failed with reason non-zero exit and exit status 3
 
   @CT-LXE-07 @req:REQ-LXE-005 @unit @linux
@@ -157,6 +158,37 @@ Feature: Linux execution evidence
     When the cron evidence capability is reported
     Then it is unavailable with reason "not supported"
     And the explanation says that only the systemd journal is supported
+
+  @CT-LXE-19 @req:REQ-LXE-016 @unit @linux
+  Scenario: The start of a very short job is linked to its session
+    Given the cron daemon opened a session for account "backup" at 02:30:00.000Z
+    And root logged "(backup) CMD (/usr/local/bin/backup.sh)" at 02:30:00.004Z, without a program or session number
+    When the cron daemon logs the close of that session at 02:30:00.005Z
+    Then one execution of the backup cron task exists with start 02:30:00.004Z and end 02:30:00.005Z
+    And its result is result unknown
+
+  @CT-LXE-20 @req:REQ-LXE-016 @unit @linux
+  Scenario: A start that fits two sessions gets no end
+    Given the cron daemon opened two sessions for account "backup" at 02:30:00Z, and neither has a start record of its own
+    And root logged "(backup) CMD (/usr/local/bin/backup.sh)" one second later, without a program or session number
+    When both sessions have closed
+    Then one execution of the backup cron task exists with its end unavailable
+    And its result is result unknown
+    And no other execution is recorded for the two sessions
+
+  @CT-LXE-21 @req:REQ-LXE-016 @unit @linux
+  Scenario: A start without a cron session is ignored
+    Given no cron session is open for account "backup"
+    When root logs "(backup) CMD (/usr/local/bin/backup.sh)" without a program or session number
+    Then no observation is produced
+
+  @CT-LXE-22 @req:REQ-LXE-017 @unit @linux
+  Scenario: A session without a start record is an unclear run
+    Given the discovered cron tasks of account "backup" are "backup.sh" and "verify.sh"
+    And the cron daemon opened a session for account "backup" at 02:30:00Z, and no start record fits it
+    When the cron daemon logs the close of that session
+    Then one execution with result unknown is attributed ambiguously to "backup.sh" and "verify.sh"
+    And neither task's last result changes
 ```
 
 ## Coverage
@@ -166,7 +198,7 @@ Feature: Linux execution evidence
 | CT-LXE-02 | REQ-LXE-001 | contract | `ct_lxe_02_sub_second_run` |
 | CT-LXE-03 | REQ-LXE-002 | unit | `ct_lxe_03_result_mapping` |
 | CT-LXE-04 | REQ-LXE-003 | unit | `ct_lxe_04_forged_lines_ignored` |
-| CT-LXE-05 | REQ-LXE-004 | unit | `ct_lxe_05_cron_result_unknown` |
+| CT-LXE-05 | REQ-LXE-004, REQ-LXE-015 | unit | `ct_lxe_05_cron_result_unknown` |
 | CT-LXE-06 | REQ-LXE-004 | unit | `ct_lxe_06_cron_failure_status` |
 | CT-LXE-07 | REQ-LXE-005 | unit | `ct_lxe_07_exact_attribution` |
 | CT-LXE-08 | REQ-LXE-005 | unit | `ct_lxe_08_ambiguous_attribution` |
@@ -180,3 +212,7 @@ Feature: Linux execution evidence
 | CT-LXE-16 | REQ-LXE-012 | contract | `ct_lxe_16_host_activity` |
 | CT-LXE-17 | REQ-LXE-013 | unit | `ct_lxe_17_message_body_not_kept` |
 | CT-LXE-18 | REQ-LXE-014 | unit | `ct_lxe_18_no_journal_not_supported` |
+| CT-LXE-19 | REQ-LXE-016 | unit | `ct_lxe_19_short_job_linked` |
+| CT-LXE-20 | REQ-LXE-016 | unit | `ct_lxe_20_two_sessions_no_end` |
+| CT-LXE-21 | REQ-LXE-016 | unit | `ct_lxe_21_start_without_session_ignored` |
+| CT-LXE-22 | REQ-LXE-017 | unit | `ct_lxe_22_session_without_start` |

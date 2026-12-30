@@ -31,8 +31,8 @@ code.
   (`rust-version`) and changes only with a commit that says so.
 * `rustfmt` with default settings; no `rustfmt.toml` overrides without an ADR.
 * `clippy` with `-D warnings`. Crate-level lints in `lib.rs`:
-  `#![forbid(unsafe_code)]` everywhere except modules that wrap FFI, which use
-  `#[allow(unsafe_code)]` locally and document each `unsafe` block with a
+  `#![deny(unsafe_code)]` everywhere except modules that wrap FFI, which use
+  `#[allow(unsafe_code)]` locally (`forbid` would reject that) and document each `unsafe` block with a
   `// SAFETY:` comment.
 
 ---
@@ -97,7 +97,7 @@ Name things after what they do: `CrontabParser`, `JournalEvidenceSource`.
 
 * Tokio is used for I/O-bound work only. CPU-light pure functions stay
   synchronous.
-* Blocking calls (SQLite, file reads, COM) run in `spawn_blocking` or on a
+* Blocking calls (history file I/O, file reads, COM) run in `spawn_blocking` or on a
   dedicated thread; never on the GTK main thread and never directly inside an
   async task.
 * Every spawned task has an owner that can cancel it (`CancellationToken` /
@@ -130,7 +130,7 @@ Name things after what they do: `CrontabParser`, `JournalEvidenceSource`.
   cell, `0`, or `—` alone.
 * Status is never conveyed by color alone: icon shape and text accompany it.
 * User-facing strings live in one place per screen so they can be localized
-  later (`[ASSUMPTION]` English-only for the first release; see Feature 13).
+  later (English only for the first release; see Feature 13).
 
 ---
 
@@ -181,9 +181,13 @@ Before adding a crate, the feature plan MUST state:
 * Environment assignments found in crontabs, unit files, or task XML
   are recorded as names only, and only when needed to explain behavior
   (`CRON_TZ`, `SHELL`, `PATH`). Values are never stored.
-* SQLite stores task identity, names, schedules, and a SHA-256 fingerprint of
-  each definition — not command lines, arguments, or output.
-* SQL values are always bound parameters.
+* The history log stores task identity, names, schedules, and a SHA-256
+  fingerprint of each definition — not command lines, arguments, or output.
+  The program name used as a cron task's derived name is allowed
+  (REQ-CRN-018).
+* History log values are always written through `history::format::encode`,
+  which escapes them so no value can break a line or forge a field.
+  Hand-built history lines are forbidden.
 
 ---
 
@@ -320,9 +324,15 @@ Feature: <feature name>
   each carries the id prefix.
 * Contract tests live in `tests/contract/<prefix>_contract.rs` when they
   exercise more than one module; otherwise next to the unit in `#[cfg(test)]`.
-* `tests/contract_coverage.rs` parses every `contract.md`, collects ids not
-  tagged `@manual`, and fails if any id has no test with that prefix, or if a
-  test references an id that does not exist.
+* `tests/contract_coverage.rs` parses every `contract.md` and `plan.md`. A
+  scenario is **due** once every plan task that lists it has all of its
+  checklist items ticked. The check fails if:
+  * a due scenario that is not tagged `@manual` has no test with that prefix;
+  * a scenario that is not tagged `@manual` is listed in no plan task, since it
+    would never become due;
+  * a test references an id that does not exist.
+
+  Features that have not started therefore do not fail the gate.
 
 ---
 
@@ -335,7 +345,7 @@ Feature: <feature name>
   tagged `@manual` or `@integration` in the contract, and run by a dedicated CI
   job or by hand.
 * System access goes through ports; tests use `MockProvider`, fake stores
-  (in-memory SQLite is real SQLite and preferred over fakes), `FixedClock`,
+  (a real history log in a temp directory is preferred over fakes), `FixedClock`,
   and `SequentialIdGenerator`.
 * Parsers are tested from fixture files in `tests/fixtures/`.
 * Property tests (`proptest`) are used for parsers and the reducer.
@@ -388,7 +398,7 @@ begins, and the `#[ignore]`d integration suites on matching runners.
 <type>[optional scope]: <description> [#issue-number]
 ```
 
-Scopes follow modules (`cron`, `systemd`, `tray`, `monitor`, `db`, `ui`,
+Scopes follow modules (`cron`, `systemd`, `tray`, `monitor`, `history`, `ui`,
 `docs`). When the branch name starts with `<category>/<number>-`, append
 `#<number>` to every subject on that branch. If no issue is known, omit it
 rather than inventing one. An explicit user instruction about the message

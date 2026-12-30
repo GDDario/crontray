@@ -1,18 +1,18 @@
 # SECTION 2: PLAN - Performance and release
 
 ## Required context
-All project documents; Features 1–15.
+All project documents; Features 1–14.
 
 ## Architecture impact
 ```text
-benches/                          # Criterion: discovery, reducer, store queries, filters
+benches/                          # Criterion: discovery, reducer, history restore and queries, filters
 tools/perf/                       # synthetic scheduler (MockProvider-based, feature "mock-provider") + measurement script
 fuzz/                             # cargo-fuzz targets per parser
 packaging/linux/{deb,rpm}/        # cargo-deb / cargo-generate-rpm metadata, desktop file, icons
 packaging/windows/                # WiX source (per-user install, AUMID shortcut)
 .github/workflows/release.yml
 docs/guides/{installation,building,architecture,capabilities,permissions,troubleshooting,development}.md
-LICENSE-MIT, LICENSE-APACHE
+LICENSE                           # MIT
 ```
 The measurement binary uses the `mock-provider` feature and is never shipped.
 
@@ -53,7 +53,7 @@ Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`,
 **What to build:** Fuzz targets for every untrusted-input parser.
 **Files likely affected:** `fuzz/*`
 **Contract scenarios:** CT-REL-03
-**Dependencies:** Features 3, 4, 7, 14, 15
+**Dependencies:** Features 3, 4, 7, 8, 14
 - [ ] Add targets and seed corpora from fixtures
 - [ ] Run 10 minutes each; fix findings with regression tests
 - [ ] Add the scheduled CI job
@@ -77,9 +77,9 @@ Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`,
 - [ ] Verify on Windows 11
 
 ### Task 5: Release pipeline
-**What to build:** Tag-triggered workflow, deny, SBOM, checksums, version embedding, release gate.
+**What to build:** Tag-triggered workflow, deny, SBOM, checksums, version embedding, release gate, license check.
 **Files likely affected:** `.github/workflows/release.yml`, `build.rs`, `deny.toml`
-**Contract scenarios:** CT-REL-06, CT-REL-10
+**Contract scenarios:** CT-REL-06, CT-REL-10, CT-REL-12, CT-REL-13
 **Dependencies:** Tasks 3, 4
 - [ ] Write a dry-run test release with a deliberately disallowed dependency and confirm it fails
 - [ ] Implement
@@ -88,21 +88,21 @@ Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`,
 ### Task 6: Documentation
 **What to build:** All guides and README update; limitation coverage check.
 **Files likely affected:** `README.md`, `docs/guides/*`
-**Contract scenarios:** CT-REL-08, CT-REL-09, CT-REL-11
-**Dependencies:** Features 1–15
+**Contract scenarios:** CT-REL-08, CT-REL-09
+**Dependencies:** Features 1–14
 - [ ] Write the failing documentation check
 - [ ] Write the guides
 - [ ] Review with a user who did not build Crontray
 
 ## Review checkpoint
-Confirm the license, the package formats (no Flatpak/Snap), and that uninstall keeps user data.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: License is MIT OR Apache-2.0 — Impact: HIGH
-   Assumption answer: Pending
+   Assumption answer: Changed (2026-12-07): the license is MIT only.
 2. Assumption: Flatpak and Snap are not offered because sandboxing prevents reading system schedulers — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Uninstall keeps history and settings unless the user removes them — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 4. Assumption: No auto-update and no app-store distribution in this release — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

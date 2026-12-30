@@ -1,7 +1,7 @@
 # SECTION 2: PLAN - Permissions and read-only safety
 
 ## Required context
-Constitution §8; ADR 0005; `threat-model.md`; `platform-analysis.md` §4; Features 3, 4, 7.
+Constitution §8; ADR 0005; `threat-model.md`; `platform-analysis.md` §4; Features 3, 4, 7, 9.
 
 ## Architecture impact
 ```text
@@ -72,9 +72,9 @@ None new (`syn` already a dev-dependency for guards).
 - [ ] Refactor
 
 ### Task 4: Permission report, labels, elevated warning
-**What to build:** `permission_report`, hints per distro, page, "Permission required" links, root warning.
-**Files likely affected:** `src/app/use_cases/permission_report.rs`, `src/ui/permissions.rs`, `src/ui/gtk/permissions_page.rs`
-**Contract scenarios:** CT-PRM-07, CT-PRM-08, CT-PRM-09
+**What to build:** `permission_report`, hints per distro, page, "Permission required" links, link from the dashboard banner, root warning.
+**Files likely affected:** `src/app/use_cases/permission_report.rs`, `src/ui/permissions.rs`, `src/ui/dashboard.rs`, `src/ui/gtk/permissions_page.rs`
+**Contract scenarios:** CT-PRM-07, CT-PRM-08, CT-PRM-09, CT-PRM-13
 **Dependencies:** Task 2
 - [ ] Write failing tests
 - [ ] Implement
@@ -90,10 +90,10 @@ None new (`syn` already a dev-dependency for guards).
 - [ ] Refactor; gates green
 
 ## Review checkpoint
-Confirm "warn and continue" when started as root, and that unreadable-but-previously-seen tasks are kept rather than removed.
+Reviewed 2026-12-07: all assumptions below are answered.
 
 ## Assumptions to review
 1. Assumption: When started as root/Administrator, Crontray warns and continues read-only instead of refusing to start — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: A task whose definition becomes unreadable is kept with "permission required" rather than reported removed — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).

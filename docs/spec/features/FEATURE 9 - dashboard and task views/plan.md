@@ -19,7 +19,7 @@ GTK lists use `gtk::ListView` with `gio::ListStore` and diffing so updates keep 
 - `DashboardSummary { totals, running, period: Period, period_counts: Availability<PeriodCounts>, attention, last_execution: Availability<(TaskId, UtcTimestamp)>, next_execution: Availability<(TaskId, NextRun)>, limitations: Vec<Limitation> }`
 - `TaskFilter { kinds, accounts, statuses, frequencies, last_results, search: String }`
 - `FrequencyClass` enum per REQ-DSH-006.
-- `ExecutionStore::count_by_result(period) -> PeriodCounts`.
+- `ExecutionStore::count_by_result(period) -> PeriodCounts` (served from the history log's in-memory index).
 
 ## Interfaces
 ```rust
@@ -37,7 +37,7 @@ None new (`insta` dev-dependency for view-model snapshots).
 
 ## Testing strategy
 - Unit: view models from fixture `AppState`s; `classify_frequency`; `apply` filter (incl. property: filter result ⊆ tasks and every result matches all criteria); reveal timer with fixed clock.
-- Contract: dashboard use case with a real SQLite store; acknowledgement end-to-end through the engine to tray status.
+- Contract: dashboard use case with a real history log in a temp directory; acknowledgement end-to-end through the engine to tray status.
 - Performance: filter benchmark over 2 000 tasks.
 - Manual: keyboard-only walk-through and screen reader (Orca) labels on XFCE.
 
@@ -49,8 +49,8 @@ None new (`insta` dev-dependency for view-model snapshots).
 
 ### Task 1: Dashboard summary
 **What to build:** `load_dashboard` use case, period counts query, limitations.
-**Files likely affected:** `src/app/use_cases/load_dashboard.rs`, `src/database/sqlite.rs`
-**Contract scenarios:** CT-DSH-01, CT-DSH-02, CT-DSH-03, CT-DSH-04
+**Files likely affected:** `src/app/use_cases/load_dashboard.rs`, `src/history/index.rs`
+**Contract scenarios:** CT-DSH-01, CT-DSH-03, CT-DSH-04, CT-DSH-18
 **Dependencies:** Features 6, 8
 - [ ] Write failing tests
 - [ ] Implement
@@ -93,12 +93,14 @@ None new (`insta` dev-dependency for view-model snapshots).
 - [ ] Manual keyboard/screen-reader check on XFCE; gates green
 
 ## Review checkpoint
-Confirm the default dashboard period and the 60-second auto-hide of revealed commands.
+Reviewed 2026-12-07. One LOW assumption, added 2026-12-26, is open.
 
 ## Assumptions to review
 1. Assumption: Dashboard period defaults to the last 24 hours (choices 24 h / 7 d / 30 d) — Impact: LOW
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 2. Assumption: Revealed commands auto-hide after 60 seconds or when the detail closes; no copy action — Impact: MEDIUM
-   Assumption answer: Pending
+   Assumption answer: Confirmed (2026-12-07).
 3. Assumption: Frequency is classified from the schedule definition (cron sampled over one week) — Impact: LOW
+   Assumption answer: Confirmed (2026-12-07). Changed (2026-12-26): a week has at most one match of a monthly or yearly job, so the sample is the next 50 matches within 5 years.
+4. Assumption: The interval classes of the spec, for example that a job run twice a week counts as weekly — Impact: LOW
    Assumption answer: Pending

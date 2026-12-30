@@ -70,7 +70,7 @@ systemd journal (via syslog) on systemd distributions, or to
 | Evidence | Debian cron | cronie |
 | --- | --- | --- |
 | Job start: `(<user>) CMD (<command>)` | Yes (default log level) | Yes |
-| Job end | Only with `-L 2` **[VERIFY]**; otherwise PAM session close `pam_unix(cron:session): session closed for user <user>` correlated by PID | PAM session close **[VERIFY]** |
+| Job end | Only with `-L 2` **[VERIFY]**; otherwise PAM session close `pam_unix(cron:session): session closed for user <user>`, linked by cron session (below) | PAM session close **[VERIFY]** |
 | Exit status | Only with `-L 4`: logs failed jobs with exit status **[VERIFY wording]** | Not logged by default **[VERIFY]** |
 | Output | Mailed (`MAILTO`), never in the journal | Mailed |
 
@@ -78,7 +78,18 @@ Consequences:
 
 * A cron job's **start** is observable when the log is readable.
 * A cron job's **end** is observable only through the PAM session close (or
-  Debian `-L 2`), correlated by the cron child PID.
+  Debian `-L 2`), linked by the cron session.
+* **The start and the end of a run are logged by different processes.** One cron
+  process opens and closes the PAM session; a child of it logs `CMD`. Their PIDs
+  differ, by no fixed amount. The session open and close share one PID, and all
+  three records carry the same `_AUDIT_SESSION` when the journal could collect
+  it. Checked on Ubuntu 26.04 with cron 3.0pl1 and systemd 259 (2026-12-26);
+  Debian and cronie, which may also log `CMDEND`, **[VERIFY]**.
+* **Short jobs lose metadata.** When the process that logs `CMD` ends before the
+  journal looks it up, the entry has `_PID` and `_UID` (sent with the message)
+  but no `_COMM`, `_SYSTEMD_UNIT`, or `_AUDIT_SESSION`. On the same system this
+  was so for 42 of 96 starts, each with exactly one matching open session. The
+  session records were always complete.
 * A cron job's **success** is generally **not** observable. Without exit
   evidence, the result is *Result unknown*, never success.
 * Attribution matches the logged user and command text to discovered
@@ -127,6 +138,12 @@ Consequences:
   `TimersCalendar`, `TimersMonotonic`, `NextElapseUSecRealtime`,
   `NextElapseUSecMonotonic`, `LastTriggerUSec`, `Persistent`,
   `AccuracyUSec`, `RandomizedDelayUSec`, `Result`.
+* `NextElapseUSecMonotonic` counts on the clock that stops while the computer is
+  suspended. `systemctl list-timers` converts it to a wall-clock time from the
+  current readings of both clocks and shows the earlier of the two next elapses.
+  A timer with only monotonic triggers has an empty `NextElapseUSecRealtime`
+  (checked with systemd 259). Timers with `WakeSystem=` may use another clock
+  **[VERIFY]**.
 * Unit properties: `ActiveState`, `SubState`, `UnitFileState` (enabled /
   disabled / masked / static), `FragmentPath`, `Description`.
 * Triggered service properties (`org.freedesktop.systemd1.Service`):

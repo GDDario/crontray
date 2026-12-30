@@ -19,13 +19,14 @@ cannot report *which* construct is unsupported.
 - Implement the cron schedule grammar in-house (`scheduler/linux/cron_syntax.rs`):
   a pure parser producing a `CronSchedule` and a `next_after(zoned)` function,
   with Vixie semantics and explicit `Unsupported { construct }` results for
-  non-standard extensions. The same calendar matcher is reused for
-
+  non-standard extensions.
 - DST: next-run results across a DST transition are flagged
   `approximate` when the cron implementation's own DST handling is not
-  modelled `[ASSUMPTION]`.
+  modelled.
 - `anacron` periods and systemd values are not recomputed: anacron is
-  day-granular from its spool date; systemd reports `NextElapseUSecRealtime`.
+  day-granular from its spool date; systemd reports the next elapse. When it
+  reports one only on its monotonic clock, that value is converted to a
+  wall-clock time and flagged `approximate` (Feature 4).
 
 ## Consequences
 

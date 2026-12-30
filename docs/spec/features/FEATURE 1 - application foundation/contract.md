@@ -43,12 +43,12 @@ Feature: Application foundation
     Then the Crontray directory is accessible only by the current user
     And a "permissions were too broad" warning naming the Crontray directory is recorded
 
-  @CT-FND-06 @req:REQ-FND-004 @unit
-  Scenario: Directories owned by someone else are not changed
-    Given the Crontray directory exists, is owned by another user, and is readable by everyone
+  @CT-FND-33 @req:REQ-FND-004 @unit
+  Scenario: A log directory owned by someone else is not changed
+    Given the log directory exists, is owned by another user, and is readable by everyone
     When Crontray starts
-    Then the Crontray directory's owner and permissions are unchanged
-    And a "permissions could not be repaired" warning naming the Crontray directory is recorded
+    Then the log directory's owner and permissions are unchanged
+    And a "permissions could not be repaired" warning naming the log directory is recorded
     And startup continues
 
   @CT-FND-25 @req:REQ-FND-017 @unit
@@ -162,6 +162,60 @@ Feature: Application foundation
     When Crontray is launched
     Then it runs as the only instance
 
+  @CT-FND-32 @req:REQ-FND-014 @req:REQ-FND-004 @req:REQ-FND-013 @req:REQ-FND-016 @contract
+  Scenario Outline: Crontray does not run when it cannot hold its lock
+    Given <object> is <problem>
+    When Crontray starts
+    Then the process exits with a nonzero status
+    And standard error names <object> and says why it cannot be used
+    And <object> is unchanged
+
+    Examples:
+      | object                 | problem                       |
+      | the Crontray directory | owned by another user         |
+      | the Crontray directory | a link to another directory   |
+      | the lock file          | owned by another user         |
+      | the lock file          | a link to another file        |
+      | the lock file          | a file that cannot be opened  |
+
+  @CT-FND-34 @req:REQ-FND-014 @contract @linux
+  Scenario Outline: A lost lock file is taken again
+    Given Crontray is running
+    When its lock file is <change>
+    Then Crontray holds the lock file at the usual place again within 2 seconds
+    And a warning naming the lock file is recorded
+    And a second launch reports that Crontray is already running
+
+    Examples:
+      | change                        |
+      | deleted                       |
+      | replaced by another empty file |
+
+  @CT-FND-37 @req:REQ-FND-014 @contract @linux
+  Scenario Outline: The lock is kept safe without file notifications
+    Given Crontray is running and the system gives it no file notifications
+    When <event>
+    Then <result>
+
+    Examples:
+      | event                                     | result                                                |
+      | its lock file is deleted                  | Crontray holds the lock file again within 2 seconds   |
+      | the Crontray directory is moved elsewhere | the process ends with a nonzero status within 5 seconds |
+
+  @CT-FND-35 @req:REQ-FND-014 @contract @linux
+  Scenario Outline: Crontray closes when it cannot take its lock again
+    Given Crontray is running with history waiting to be saved
+    When <event>
+    Then the process ends with a nonzero status within 5 seconds
+    And standard error says why Crontray closed
+    And the waiting history is <history>
+
+    Examples:
+      | event                                                             | history                                     |
+      | the Crontray directory is deleted                                 | given its attempt to be saved               |
+      | the Crontray directory is moved elsewhere                         | given its attempt to be saved               |
+      | the lock file is replaced by one that another Crontray has locked | not written, and reported as not saved      |
+
   @CT-FND-28 @req:REQ-FND-013 @unit
   Scenario: A file in place of the Crontray directory stops startup
     Given "/home/ana/.crontray" is a regular file
@@ -196,6 +250,14 @@ Feature: Application foundation
     When Crontray starts
     Then the effective log level is "debug"
     And the settings file is still that link
+
+  @CT-FND-36 @req:REQ-FND-015 @req:REQ-FND-016 @unit
+  Scenario: Saving a linked settings file writes where the link leads
+    Given the settings file is a link to "/home/ana/dotfiles/crontray.toml", owned by the current user and readable by everyone
+    When settings with log level "debug" are saved
+    Then "/home/ana/dotfiles/crontray.toml" contains log_level "debug" and is still readable by everyone
+    And the settings file is still that link
+    And no other file remains in "/home/ana/dotfiles"
 
   @CT-FND-26 @req:REQ-FND-018 @contract
   Scenario Outline: Waiting history is saved at exit
@@ -243,6 +305,7 @@ Feature: Application foundation
 | Identifier | Earlier meaning | Now |
 | --- | --- | --- |
 | CT-FND-04 | Creation of three separate directories | CT-FND-21 |
+| CT-FND-06 | Startup continues with a Crontray directory of another user | CT-FND-32, CT-FND-33 |
 | CT-FND-07 | Diagnostic logs of 5 files | CT-FND-25 |
 
 ## Coverage
@@ -252,7 +315,6 @@ Feature: Application foundation
 | CT-FND-02 | REQ-FND-014 | contract | `ct_fnd_02_second_launch_hands_off` |
 | CT-FND-03 | REQ-FND-014 | contract | `ct_fnd_03_simultaneous_launches_single_survivor` |
 | CT-FND-05 | REQ-FND-004 | unit | `ct_fnd_05_broad_owned_dir_tightened` |
-| CT-FND-06 | REQ-FND-004 | unit | `ct_fnd_06_foreign_dir_untouched` |
 | CT-FND-08 | REQ-FND-017 | unit | `ct_fnd_08_log_level_precedence` |
 | CT-FND-09 | REQ-FND-006 | unit | `ct_fnd_09_logging_hygiene_detects_interpolation` |
 | CT-FND-10 | REQ-FND-018 | contract | `ct_fnd_10_exit_within_three_seconds` |
@@ -277,3 +339,9 @@ Feature: Application foundation
 | CT-FND-29 | REQ-FND-011 | unit | `ct_fnd_29_unfinished_task_not_due` |
 | CT-FND-30 | REQ-FND-011 | unit | `ct_fnd_30_scenario_without_task_detected` |
 | CT-FND-31 | REQ-FND-011 | unit | `ct_fnd_31_unknown_scenario_detected` |
+| CT-FND-32 | REQ-FND-014, REQ-FND-004, REQ-FND-013, REQ-FND-016 | contract | `ct_fnd_32_no_start_without_lock` |
+| CT-FND-33 | REQ-FND-004 | unit | `ct_fnd_33_foreign_log_dir_untouched` |
+| CT-FND-34 | REQ-FND-014 | contract | `ct_fnd_34_lost_lock_file_taken_again` |
+| CT-FND-35 | REQ-FND-014 | contract | `ct_fnd_35_closes_without_lock` |
+| CT-FND-36 | REQ-FND-015, REQ-FND-016 | unit | `ct_fnd_36_save_through_link` |
+| CT-FND-37 | REQ-FND-014 | contract | `ct_fnd_37_lock_kept_without_notifications` |

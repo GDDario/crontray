@@ -94,5 +94,5 @@ All assumptions below are answered; the last one on 2026-12-24.
    Assumption answer: Confirmed (2026-12-07).
 2. Assumption: An existing autostart entry not written by Crontray is never overwritten — Impact: LOW
    Assumption answer: Confirmed (2026-12-07).
-3. Assumption: Start at login on Linux may create the desktop's XDG autostart file, only while the option is on; it is the only exception to keeping every file under `~/.crontray/` — Impact: HIGH
+3. Assumption: Start at login on Linux may create the desktop's XDG autostart file, only while the option is on; it is an exception to keeping every file under `~/.crontray/` — Impact: HIGH
    Assumption answer: Confirmed (2026-12-24).

@@ -17,7 +17,7 @@ src/app/state.rs           # AppState gains tasks, provider health, paused/start
 src/app/events.rs          # AppCommand::{OpenPage(Page), Refresh, Exit}
 assets/icons/              # crontray-{ok,busy,failed,off}.svg + PNG 16–48
 ```
-The activation part of Feature 1's single instance moves from zbus to `GtkApplication` (same application id); its lock file stays. A second launch that has nothing to bring forward, for example from another graphical session, shows "Crontray is already running" in a small window before it exits. CT-FND-02, CT-FND-03, and CT-FND-19 must stay green.
+The activation part of Feature 1's single instance moves from zbus to `GtkApplication` (same application id); its lock file stays. A second launch that has nothing to bring forward, for example from another graphical session, shows "Crontray is already running" in a small window before it exits. A startup failure, and closing because the lock was lost (REQ-FND-014), are shown in the same kind of window, because nobody reads standard error when Crontray is started from the desktop. CT-FND-02, CT-FND-03, and CT-FND-19 must stay green.
 
 Before Feature 6 exists, the engine only performs discovery: tasks are Idle/Disabled/Attention, so red never occurs; that is correct, not a placeholder.
 

@@ -6,7 +6,7 @@ Crontray watches the schedulers that already exist on your machine — cron, ana
 
 Crontray is **not** a scheduler. It never runs, edits, enables, or deletes tasks, and it never asks for administrator rights. When the operating system hides something from an ordinary user, Crontray tells you what is hidden and why instead of guessing.
 
-> **Status:** specification phase. The documents below define the product; no production code exists yet.
+> **Status:** early development. Only the application foundation (Feature 1) is implemented: it starts, runs once per user, logs, and exits. It does not show or monitor any task yet.
 
 ## What the tray colors mean
 
@@ -52,7 +52,8 @@ What can actually be observed on each platform, and what needs extra permissions
 
 Crontray uses no database. Everything is in one owner-only directory in your
 home, `~/.crontray/` (Windows: `%USERPROFILE%\.crontray\`), except the autostart
-entry that Linux desktops need while start at login is on:
+entry that Linux desktops need while start at login is on. If you make
+`settings.toml` a link to your own file, Crontray saves to that file:
 
 | File | Purpose |
 | --- | --- |
@@ -60,7 +61,7 @@ entry that Linux desktops need while start at login is on:
 | `~/.crontray/history-<UTC time>.log` | Only if another file replaced `history.log` while Crontray was running: that file, kept unchanged. Crontray never deletes it and retention does not apply, so remove it yourself |
 | `~/.crontray/settings.toml` | Settings |
 | `~/.crontray/logs/crontray.log` | Crontray's own diagnostic log (rotated) |
-| `~/.crontray/crontray.lock` | Empty; makes sure only one Crontray runs per user |
+| `~/.crontray/crontray.lock` | Empty; makes sure only one Crontray runs per user. Crontray does not run without it |
 | `~/.config/autostart/io.github.gddario.Crontray.desktop` | Only on Linux, and only while start at login is on |
 
 Exit Crontray before you edit `history.log`. Many editors save by putting a new

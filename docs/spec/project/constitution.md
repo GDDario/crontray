@@ -166,8 +166,9 @@ Validation MUST NOT be duplicated across layers without a concrete reason.
 
 Crontray stores no database. What it keeps on disk is limited to its own
 history log, settings, diagnostic log, and instance lock, all inside
-`~/.crontray/` (`architecture.md` §10). The one exception is the desktop's
-autostart entry on Linux, only while start at login is on. Crontray never
+`~/.crontray/` (`architecture.md` §10). There are two exceptions: the desktop's
+autostart entry on Linux, only while start at login is on, and a settings file
+that the user made a link, which is saved where the link leads. Crontray never
 writes to scheduler definitions.
 
 The history log format MUST be versioned in its header line. A format change

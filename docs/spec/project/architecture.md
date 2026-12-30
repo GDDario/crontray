@@ -64,7 +64,13 @@ src/
 │   ├── settings.rs         # Settings model, load/save, defaults
 │   ├── paths.rs            # Crontray directory (~/.crontray) and logs/, owner-only creation, file checks
 │   ├── instance.rs         # one Crontray per user: lock file, activation
+│   ├── lifecycle.rs        # runtime, background work, termination signals, shutdown
+│   ├── diagnostics.rs      # diagnostic log setup
 │   └── use_cases/          # one file per application operation
+├── core/                   # shared kernel: clock and id ports, logging; never imports app
+│   ├── clock.rs            # clock port and providers
+│   ├── ids.rs              # identifier port and providers
+│   └── logging.rs          # diagnostic logging setup
 ├── tray/
 │   ├── mod.rs              # TrayController: snapshot → icon + menu; menu → AppCommand
 │   ├── icon.rs             # OverallStatus → icon asset + tooltip text
@@ -214,6 +220,7 @@ crate MAY be split into a workspace (ADR required).
 ```text
 Main thread:      GTK main loop (Linux UI) — never blocks
 Runtime threads:  Tokio multi-thread runtime (2 workers max) — engine, D-Bus, journal, history writer
+Exit requests:    received on the main thread, not on a runtime worker, so blocked background work cannot delay them
 Tray:             SNI service on the runtime (zbus), menu actions → AppCommand channel
 Blocking pool:    spawn_blocking for history file I/O, file reads, COM calls (Windows: dedicated STA thread)
 ```
@@ -286,9 +293,10 @@ are deliberately not used.
 
 `~` is `$HOME`; when `$HOME` is unset or empty, the home directory from the
 user account database is used. On Windows the home is the user profile folder.
-The only file Crontray writes outside the Crontray directory is the optional
+Crontray writes outside the Crontray directory in two cases only: the optional
 start-at-login entry, whose location is fixed by the desktop or OS (Feature 13,
-Feature 14).
+Feature 14), and a settings file that the user made a link, which is saved where
+the link leads (Feature 1).
 
 There is no database. Directories are created owner-only (0700 / owner ACL),
 files 0600. See ADR 0002.

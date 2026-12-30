@@ -19,11 +19,12 @@ retention policy or see why monitoring is degraded).
 - All files live in one directory per OS user, `~/.crontray/`
   (`%USERPROFILE%\.crontray\` on Windows); XDG base directories and
   `%APPDATA%` are not used (`architecture.md` §10). One place to find, back
-  up, or delete everything. The only exception is the desktop's XDG autostart
-  entry on Linux, which exists only while start at login is on (Feature 13).
+  up, or delete everything. The exceptions are the desktop's XDG autostart
+  entry on Linux, which exists only while start at login is on (Feature 13), and
+  a settings file that the user made a link, saved where the link leads (Feature 1).
 - One Crontray runs per OS user, across graphical sessions. It holds a lock on
   `~/.crontray/crontray.lock` for its whole life, so the history log has one
-  writer and needs no hand-over (Feature 1).
+  writer and needs no hand-over. Crontray does not run without that lock (Feature 1).
 - Execution history is a plain-text, append-only file `~/.crontray/history.log`. Format: UTF-8, one record per
   line (`<UTC timestamp> <record type> key=value … sum=<CRC-32>`), starting with the header
   `# crontray history v1`. The format is specified in Feature 8.
@@ -55,8 +56,8 @@ retention policy or see why monitoring is degraded).
   (write temp file, fsync, rename). Unknown keys are preserved on save.
 - `~/.crontray/` and `~/.crontray/logs/` are created `0700` (owner-only ACL on
   Windows); files `0600`. Permissions are checked at startup and repaired
-  when owned by the user; otherwise a warning is shown and the file is not used
-  (Feature 1).
+  when owned by the user; otherwise a warning is shown and the file is not used;
+  without a usable directory or lock file Crontray does not start (Feature 1).
 - Timestamps are written as RFC 3339 UTC with microseconds.
 
 ## Consequences

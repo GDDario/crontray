@@ -36,7 +36,7 @@ The Settings page, its validation and persistence, pause/resume control in the t
 - **Ranges** live once in `Settings::validate`.
 - **Maximum executions** is the target of Feature 8 (REQ-PER-023): the latest result of each current task is kept even above it.
 - **Removal count.** The confirmation counts what Feature 8's retention rules would remove at that moment. One confirmation is enough, even if runs finish before the user answers.
-- **Autostart entry** path: `$XDG_CONFIG_HOME/autostart/<application id>.desktop` (default `~/.config/autostart`). This is the location desktops read autostart entries from (freedesktop Desktop Application Autostart specification), not Crontray data, so it is the one exception to keeping everything in `~/.crontray`, and it exists only while start at login is on; `Exec=<absolute path to the running binary> --background`, file mode 0600.
+- **Autostart entry** path: `$XDG_CONFIG_HOME/autostart/<application id>.desktop` (default `~/.config/autostart`). This is the location desktops read autostart entries from (freedesktop Desktop Application Autostart specification), not Crontray data, so it is an exception to keeping everything in `~/.crontray`, and it exists only while start at login is on; `Exec=<absolute path to the running binary> --background`, file mode 0600.
 
 ## Edge cases
 - Interval set to 30 while own-crontab polling is unavailable → stored, has no effect, page says the source is unavailable.

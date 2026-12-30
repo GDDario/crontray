@@ -14,7 +14,7 @@ StatusNotifierItem, not one desktop. XFCE is only the initial development and
 manual-test environment; support for each further desktop is added and verified
 incrementally (backlog `DEF-06`). Do not design for XFCE-specific behavior.
 
-**Status: specification phase.** No production code exists yet. Do not write
+**Status: Feature 1 (application foundation) is implemented.** Do not write
 code for a feature until its `spec.md`, `plan.md` and `contract.md` exist and
 its HIGH-impact assumptions are answered.
 
@@ -27,7 +27,8 @@ This project follows Spec-Driven Development with contract-driven TDD.
 - Tokio, zbus, tracing
 - Plain-text history log file (`~/.crontray/history.log`); no database; all
   Crontray files under `~/.crontray/`, never XDG directories, except the
-  desktop autostart entry while start at login is on
+  desktop autostart entry while start at login is on and the target of a
+  settings file that the user made a link
 - Native Windows APIs for the Windows adapters
 
 ## Commands

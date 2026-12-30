@@ -17,6 +17,7 @@ tests/read_only_guard.rs       # static guard
 ## Data model changes
 - `PermissionReport { entries: Vec<PermissionEntry { integration, visible: Vec<Capability>, hidden: Vec<(Capability, Unavailable)>, hint: Option<AccessHint> }>, elevated_warning: bool }`
 - `AppWarning::RunningElevated`.
+- `AppWarningKind` gains kinds for a diagnostic log that stopped being written and for a failed background task (REQ-PRM-011). Feature 1 leaves both out of application state: it logs a failed background task and says nothing about failed log writes.
 
 ## Interfaces
 ```rust
@@ -72,9 +73,9 @@ None new (`syn` already a dev-dependency for guards).
 - [ ] Refactor
 
 ### Task 4: Permission report, labels, elevated warning
-**What to build:** `permission_report`, hints per distro, page, "Permission required" links, link from the dashboard banner, root warning.
+**What to build:** `permission_report`, hints per distro, page, "Permission required" links, link from the dashboard banner, root warning, notices for problems with Crontray's own operation.
 **Files likely affected:** `src/app/use_cases/permission_report.rs`, `src/ui/permissions.rs`, `src/ui/dashboard.rs`, `src/ui/gtk/permissions_page.rs`
-**Contract scenarios:** CT-PRM-07, CT-PRM-08, CT-PRM-09, CT-PRM-13
+**Contract scenarios:** CT-PRM-07, CT-PRM-08, CT-PRM-09, CT-PRM-13, CT-PRM-14
 **Dependencies:** Task 2
 - [ ] Write failing tests
 - [ ] Implement

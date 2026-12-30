@@ -103,6 +103,21 @@ Feature: Permissions and read-only safety
     Given cron execution evidence is unavailable because the journal is not readable
     When the dashboard is shown
     Then its limitations banner links to the permissions page
+
+  @CT-PRM-14 @req:REQ-PRM-011 @contract
+  Scenario Outline: Problems with Crontray's own operation are shown
+    Given Crontray is running with its main window open
+    And <problem>
+    When the window is updated
+    Then a notice names <subject>
+    And the notice stays while the problem lasts
+    And the diagnostic log and the notice contain no text of the internal error
+
+    Examples:
+      | problem                                             | subject             |
+      | the lock file was deleted and taken again           | the lock file       |
+      | the diagnostic log can no longer be written         | the diagnostic log  |
+      | the background task that reads cron ended by a panic | cron monitoring    |
 ```
 
 ## Coverage
@@ -121,3 +136,4 @@ Feature: Permissions and read-only safety
 | CT-PRM-11 | REQ-PRM-008 | contract | `ct_prm_11_lost_access_degrades` |
 | CT-PRM-12 | REQ-PRM-009 | contract | `ct_prm_12_errors_logged_once` |
 | CT-PRM-13 | REQ-PRM-010 | unit | `ct_prm_13_banner_links_to_permissions` |
+| CT-PRM-14 | REQ-PRM-011 | contract | `ct_prm_14_own_problems_shown` |

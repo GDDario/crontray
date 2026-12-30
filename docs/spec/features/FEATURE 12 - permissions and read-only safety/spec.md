@@ -23,6 +23,7 @@ Permissions page, restriction labels at the point of missing data, read-only and
 8. REQ-PRM-008: Access MUST be re-checked on Refresh and when a source reports an access error; gained access MUST be used without restart, and lost access MUST degrade the affected capability and be shown, without stopping other monitoring.
 9. REQ-PRM-009: A permission or I/O error in one source MUST NOT crash Crontray or affect other sources; each failure MUST be logged once per state change with its error kind.
 10. REQ-PRM-010: The limitations banner of the dashboard (Feature 9) MUST link to the permissions page.
+11. REQ-PRM-011: Every problem with Crontray's own operation MUST be shown in the main window until it is resolved or Crontray exits: the warnings recorded by Feature 1, a diagnostic log that stops being written, and a background task that ended because of an internal error. The text MUST name what is affected and MUST NOT contain the message of the internal error.
 
 ## Business rules
 - **Helper allow-list (owner: `AllowedCommand`).** Linux: `/usr/bin/crontab -l`. Windows: none. Adding an entry requires an ADR amendment and a threat-model update.
@@ -48,3 +49,4 @@ Permissions page, restriction labels at the point of missing data, read-only and
 | REQ-PRM-008 | CT-PRM-10, CT-PRM-11 |
 | REQ-PRM-009 | CT-PRM-12 |
 | REQ-PRM-010 | CT-PRM-13 |
+| REQ-PRM-011 | CT-PRM-14 |

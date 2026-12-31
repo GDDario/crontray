@@ -13,7 +13,7 @@ On Windows, Crontray lists every Task Scheduler task the user may see — includ
 Task discovery and runtime state through the native Task Scheduler interface, execution evidence from the Task Scheduler operational event channel, Windows tray icon and menu, toast notifications, Windows storage location (`%USERPROFILE%\.crontray`), start at login, and the Windows UI layer. Enabling task history, running, ending, enabling, or disabling tasks are out of scope.
 
 ## Requirements
-1. REQ-WIN-001: Tasks MUST be discovered through the native Task Scheduler interface by walking all folders from the root, including hidden tasks. Folders or tasks the user may not read MUST be reported as unreadable with reason "permission required" and not silently omitted.
+1. REQ-WIN-001: Tasks MUST be discovered through the native Task Scheduler interface by walking all folders from the root, including hidden tasks. Windows leaves protected folders and tasks out of these lists without an error, so Crontray MUST always state that tasks protected by the system may be missing, with reason "permission required". A folder or task that does report an access error MUST be named as unreadable with the same reason.
 2. REQ-WIN-002: Each task MUST include: path and name, description, author, run-as account (including SYSTEM, LOCAL SERVICE, NETWORK SERVICE, groups), enabled state, state, triggers in readable form, actions (executable actions as hidden command and arguments; other action kinds by type), last run time, last result, next run time, and the number of missed runs.
 3. REQ-WIN-003: The last result MUST be interpreted: 0 as confirmed success of the last run; known Task Scheduler status codes ("has not yet run", "currently running", "terminated by user", "instance already running", and others in the code table) as their meaning, not as failures where they are not failures; any other value as a failure with the code shown in hexadecimal and, when known, its description.
 4. REQ-WIN-004: When the Task Scheduler operational event channel is enabled and readable, task registered/updated/deleted/disabled, triggered, started, action started/completed (with result code), completed, start failed, terminated, and launch-skipped events MUST be observed through an event subscription, correlated by task instance, and backfilled from the last saved bookmark (or 7 days on first start).
@@ -25,6 +25,9 @@ Task discovery and runtime state through the native Task Scheduler interface, ex
 10. REQ-WIN-010: The application MUST run without administrator rights and MUST NOT request elevation; data, settings, and logs MUST be stored in the per-user locations of `architecture.md` §10 with access limited to the user.
 11. REQ-WIN-011: Start at login MUST use the current user's run registration only and MUST be removable from Settings.
 12. REQ-WIN-012: Task definition XML MUST NOT be stored; environment-like values and credentials in definitions MUST NOT be read into state.
+13. REQ-WIN-013: The placeholder dates Task Scheduler reports for a task that never ran (30 November 1999) and for a task without a next run (30 December 1899) MUST be shown as not provided, never as dates.
+14. REQ-WIN-014: The last run that Task Scheduler reports when a task is first discovered MUST become one backfilled execution with the reported start and result, so that a failure from before Crontray started is visible. It MUST NOT be a notification candidate.
+15. REQ-WIN-015: A second launch MUST bring the running Crontray forward by opening its window, and exit with status 0 within 2 seconds. Signing out, shutting down, or Exit MUST end Crontray within the limits of REQ-FND-018.
 
 ## Business rules
 - **Identity.** `windows_task:<scope>:<task path>`; scope `system` for tasks under the root folder tree.
@@ -34,12 +37,14 @@ Task discovery and runtime state through the native Task Scheduler interface, ex
 - **Event trust**: only events from the Task Scheduler provider in that channel are accepted.
 
 ## Edge cases
-- Task in a folder the user cannot list → folder reported unreadable; tasks inside not listed.
+- Task in a folder the user cannot list → not listed; Windows does not name the folder either, so only the general notice of REQ-WIN-001 covers it.
 - Task with multiple actions → each action listed; result refers to the task as a whole.
 - COM handler action → shown as "custom handler" without arguments.
 - Task running for days → status running throughout.
 - Task deleted while running → removal recorded; run completes if events arrive.
 - Event channel enabled while Crontray runs → detected on Refresh or within 5 minutes, fallback polling stops.
+- Event channel enabled before Task 4 of the plan is delivered → runs are still checked every 30 seconds, and Crontray does not claim that task history is disabled.
+- The Crontray directory or lock file is deleted or renamed while Crontray runs → Windows refuses, because Crontray holds them open; the lock cannot be lost (REQ-FND-014).
 
 ## Traceability
 | Requirement | Scenarios |
@@ -56,3 +61,6 @@ Task discovery and runtime state through the native Task Scheduler interface, ex
 | REQ-WIN-010 | CT-WIN-12 |
 | REQ-WIN-011 | CT-WIN-13 |
 | REQ-WIN-012 | CT-WIN-14 |
+| REQ-WIN-013 | CT-WIN-15 |
+| REQ-WIN-014 | CT-WIN-16 |
+| REQ-WIN-015 | CT-WIN-17, CT-WIN-18 |

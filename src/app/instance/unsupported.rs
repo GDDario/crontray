@@ -27,10 +27,11 @@ impl LockWatch {
 }
 
 pub(in crate::app) async fn serve_activation(
+    _dirs: Arc<PrivateDirs>,
     _commands: mpsc::Sender<AppCommand>,
     mut stop: StopSignal,
 ) {
     stop.stopped().await;
 }
 
-pub(in crate::app) fn request_activation() {}
+pub(in crate::app) fn request_activation(_dirs: &PrivateDirs) {}

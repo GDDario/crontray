@@ -16,10 +16,12 @@ Feature: Windows Task Scheduler support
     And "\Vendor\Updater" shows account "SYSTEM"
 
   @CT-WIN-02 @req:REQ-WIN-001 @contract @windows
-  Scenario: Folders the user cannot read are reported
-    Given the folder "\Microsoft\Windows\Protected" denies access to the user
+  Scenario: Tasks the user may not see are disclosed
+    Given Windows leaves the protected task "\Microsoft\Windows\Hidden\Scan" out of its lists without an error
+    And the folder "\Vendor\Locked" reports that access is denied
     When Windows tasks are discovered
-    Then "\Microsoft\Windows\Protected" is reported unreadable with reason "permission required"
+    Then the result says that tasks protected by the system may be missing, with reason "permission required"
+    And "\Vendor\Locked" is reported unreadable with reason "permission required"
     And tasks from other folders are still listed
 
   @CT-WIN-03 @req:REQ-WIN-002 @unit
@@ -112,13 +114,41 @@ Feature: Windows Task Scheduler support
     When the task is mapped and recorded
     Then no stored data contains the definition XML
     And no displayable or stored data contains "ZZSECRET42" unless the user reveals the command
+
+  @CT-WIN-15 @req:REQ-WIN-013 @unit
+  Scenario: Placeholder dates are not shown as dates
+    Given task "\New" reports its last run as 1999-11-30, its last result as 0x41303, and its next run as 1899-12-30
+    When the task is mapped
+    Then its last run is unavailable with reason "not provided"
+    And its next run is unavailable with reason "not provided"
+
+  @CT-WIN-16 @req:REQ-WIN-014 @contract @windows
+  Scenario: A failure from before Crontray started is visible
+    Given "\Backup" last ran at 2026-03-01T02:30Z with last result 0x1
+    When Windows tasks are discovered for the first time
+    Then one backfilled execution of "\Backup" exists with start 2026-03-01T02:30Z and result failed with code 0x00000001
+    And the status of "\Backup" is failed
+
+  @CT-WIN-17 @req:REQ-WIN-015 @contract @windows
+  Scenario: A second launch brings the running one forward
+    Given Crontray is running
+    When Crontray is launched again
+    Then the second launch exits with status 0 within 2 seconds
+    And the running Crontray is asked to come forward
+    And only one Crontray is running
+
+  @CT-WIN-18 @req:REQ-WIN-015 @contract @windows
+  Scenario: Exit ends the process promptly
+    Given Crontray is running
+    When the user chooses Exit
+    Then the process ends with status 0 within 3 seconds
 ```
 
 ## Coverage
 | Scenario | Requirements | Level | Test |
 | --- | --- | --- | --- |
 | CT-WIN-01 | REQ-WIN-001 | contract | `ct_win_01_all_folders_hidden_tasks` |
-| CT-WIN-02 | REQ-WIN-001 | contract | `ct_win_02_unreadable_folders_reported` |
+| CT-WIN-02 | REQ-WIN-001 | contract | `ct_win_02_protected_tasks_disclosed` |
 | CT-WIN-03 | REQ-WIN-002 | unit | `ct_win_03_task_mapping` |
 | CT-WIN-04 | REQ-WIN-003 | unit | `ct_win_04_result_codes` |
 | CT-WIN-05 | REQ-WIN-004 | contract | `ct_win_05_event_runs` |
@@ -131,3 +161,7 @@ Feature: Windows Task Scheduler support
 | CT-WIN-12 | REQ-WIN-010 | contract | `ct_win_12_unelevated_private_storage` |
 | CT-WIN-13 | REQ-WIN-011 | contract | `ct_win_13_user_autostart` |
 | CT-WIN-14 | REQ-WIN-012 | unit | `ct_win_14_no_xml_or_secrets` |
+| CT-WIN-15 | REQ-WIN-013 | unit | `ct_win_15_placeholder_dates` |
+| CT-WIN-16 | REQ-WIN-014 | contract | `ct_win_16_last_run_backfilled` |
+| CT-WIN-17 | REQ-WIN-015 | contract | `ct_win_17_second_launch_activates` |
+| CT-WIN-18 | REQ-WIN-015 | contract | `ct_win_18_exit_within_budget` |

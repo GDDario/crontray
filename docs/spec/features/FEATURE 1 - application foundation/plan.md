@@ -20,7 +20,7 @@ src/app/events.rs      # AppCommand::{Exit, Activate}
 src/core/clock.rs      # Clock trait, SystemClock, FixedClock (test)
 src/core/ids.rs        # IdGenerator trait, UuidV7Generator, SequentialIdGenerator (test)
 src/core/logging.rs    # tracing subscriber: size-bounded rotation + stderr, level resolution
-build.rs               # tells the tests whether dbus-daemon is installed
+build.rs               # tells the tests whether dbus-daemon is installed; links GTK on Windows (ADR 0007)
 tests/architecture.rs
 tests/contract_coverage.rs
 tests/logging_hygiene.rs

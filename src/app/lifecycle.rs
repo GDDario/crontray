@@ -24,10 +24,14 @@ use tokio::{
 };
 
 use super::{
-    events::AppCommand,
+    events::{AppCommand, Page},
     instance::{LockEvent, LockLoss},
     paths::StartupError,
     state::{AppState, AppWarning},
+};
+use crate::{
+    monitor::{engine::MonitorRequest, state::MonitorSnapshot},
+    ui::WindowHost,
 };
 
 #[cfg(target_os = "linux")]
@@ -35,9 +39,14 @@ mod linux;
 #[cfg(target_os = "linux")]
 use linux::TerminationSignals;
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "windows")]
+mod windows;
+#[cfg(target_os = "windows")]
+use windows::TerminationSignals;
+
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 mod unsupported;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 use unsupported::TerminationSignals;
 
 /// For background work to end by itself, before it is aborted.
@@ -201,7 +210,7 @@ impl Drop for Abandoned {
 pub struct StateReceiver(watch::Receiver<AppState>);
 
 impl StateReceiver {
-    fn new(receiver: watch::Receiver<AppState>) -> Self {
+    pub(crate) fn new(receiver: watch::Receiver<AppState>) -> Self {
         Self(receiver)
     }
 
@@ -226,6 +235,49 @@ pub struct AppHandle {
     pub background: Background,
 }
 
+/// Takes every new state of the monitor. Does not block.
+pub(super) type Publish = Box<dyn Fn(MonitorSnapshot) + Send + Sync>;
+
+/// Where requests go that the main loop does not handle itself. Those for a
+/// part that does not exist are ignored.
+#[derive(Default)]
+pub(super) struct Routes {
+    pub monitor: Option<mpsc::Sender<MonitorRequest>>,
+    pub window: Option<Arc<dyn WindowHost>>,
+}
+
+impl Routes {
+    /// Handles `command`, and returns whether it was the one to exit.
+    fn route(&self, command: AppCommand) -> bool {
+        let request = match command {
+            AppCommand::Exit => return true,
+            AppCommand::Activate => {
+                tracing::info!("activation requested");
+                self.open(None);
+                return false;
+            }
+            AppCommand::OpenPage(page) => {
+                self.open(Some(page));
+                return false;
+            }
+            AppCommand::Refresh => MonitorRequest::Refresh,
+            AppCommand::Acknowledge(execution) => MonitorRequest::Acknowledge(execution),
+        };
+        if let Some(monitor) = &self.monitor {
+            // The user can ask again if the queue is full.
+            let _ = monitor.try_send(request);
+        }
+
+        false
+    }
+
+    fn open(&self, page: Option<Page>) {
+        if let Some(window) = &self.window {
+            window.open(page);
+        }
+    }
+}
+
 /// How the application ended.
 pub(super) struct Stopped {
     pub status: u8,
@@ -234,12 +286,13 @@ pub(super) struct Stopped {
 }
 
 /// Runs until asked to exit or the instance lock is lost, then shuts down.
-/// `started` is called once termination signals are handled.
+/// `started` is called once termination signals are handled, and connects the
+/// other parts.
 pub(super) fn run(
     state: AppState,
     history: Option<Arc<dyn WaitingHistory>>,
     mut lock_events: mpsc::UnboundedReceiver<LockEvent>,
-    started: impl FnOnce(AppHandle),
+    started: impl FnOnce(AppHandle, Publish) -> Routes,
 ) -> Result<Stopped, StartupError> {
     let workers =
         Abandoned::build(runtime::Builder::new_multi_thread().worker_threads(WORKER_THREADS))?;
@@ -252,13 +305,21 @@ pub(super) fn run(
         state: StateReceiver::new(state),
         background: background.clone(),
     };
+    let monitored = state_sender.clone();
+    let publish = Box::new(move |monitor| monitored.send_modify(|state| state.monitor = monitor));
 
     let requested = main.block_on(async {
         let mut signals = TerminationSignals::install()?;
         tracing::info!("Crontray started");
-        started(handle);
-        let lost =
-            wait_for_exit(&mut signals, &mut requests, &mut lock_events, &state_sender).await;
+        let routes = started(handle, publish);
+        let lost = wait_for_exit(
+            &mut signals,
+            &mut requests,
+            &mut lock_events,
+            &state_sender,
+            &routes,
+        )
+        .await;
         Ok::<_, io::Error>((Instant::now(), lost))
     });
     let stopped = requested
@@ -277,6 +338,7 @@ async fn wait_for_exit(
     requests: &mut mpsc::Receiver<AppCommand>,
     lock_events: &mut mpsc::UnboundedReceiver<LockEvent>,
     state: &watch::Sender<AppState>,
+    routes: &Routes,
 ) -> Option<LockLoss> {
     loop {
         tokio::select! {
@@ -286,11 +348,11 @@ async fn wait_for_exit(
                 return Some(lost);
             }
             () = signals.received() => return None,
-            request = requests.recv() => match request {
-                // There is no visible surface to bring forward yet.
-                Some(AppCommand::Activate) => tracing::info!("activation requested"),
-                Some(AppCommand::Exit) | None => return None,
-            },
+            request = requests.recv() => {
+                if request.is_none_or(|command| routes.route(command)) {
+                    return None;
+                }
+            }
         }
     }
 }
@@ -489,7 +551,7 @@ mod tests {
             AppState::default(),
             Some(Arc::new(History(saved.clone()))),
             events,
-            move |app| {
+            move |app, _| {
                 app.background.spawn(move |mut stop| async move {
                     stop.stopped().await;
                     sender
@@ -497,6 +559,7 @@ mod tests {
                         .unwrap();
                 });
                 app.commands.try_send(AppCommand::Exit).unwrap();
+                Routes::default()
             },
         )
         .unwrap();

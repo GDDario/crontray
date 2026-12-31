@@ -1,12 +1,15 @@
 //! Application state shown to the user.
 
 use super::paths::AppFile;
+use crate::monitor::state::MonitorSnapshot;
 
-/// Snapshot of what the UI can show about the application itself.
+/// Snapshot of everything the tray and the window can show.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct AppState {
     /// Problems the user must be told about; logging them is not enough.
     pub warnings: Vec<AppWarning>,
+    /// The scheduled tasks and how they are doing.
+    pub monitor: MonitorSnapshot,
 }
 
 /// One problem with Crontray's own files or configuration.

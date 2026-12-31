@@ -1,0 +1,12 @@
+error[E0423]: cannot initialize a tuple struct which contains private fields
+ --> tests/compile_fail/success_proof.rs:6:47
+  |
+6 |     let _ = ExecutionResult::ConfirmedSuccess(SuccessProof(SuccessKind::ExitZero));
+  |                                               ^^^^^^^^^^^^
+  |
+  = note: a struct named `SuccessProof` exists in another namespace
+note: constructor is not visible here due to private fields
+ --> src/scheduler/models/execution.rs
+  |
+  | pub struct SuccessProof(SuccessKind);
+  |                         ^^^^^^^^^^^ private field

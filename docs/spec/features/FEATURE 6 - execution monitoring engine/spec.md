@@ -44,6 +44,7 @@ The platform-independent engine: event intake, execution lifecycle, task status 
 - Duplicate evidence (same journal cursor twice) → no change.
 - Task removed while its execution runs → execution completes normally if evidence arrives; task change record "removed".
 - Clock jumps backward → times are taken from evidence, not from receipt; expected-run timers rescheduled.
+- The clock was set back, so a run read now has a time in the future → the run keeps the time its scheduler reported, but is ordered by when it was read, so it does not hide the runs after it. A run that was read before the clock was set back keeps its place until the clock passes it.
 - Suspend at T−1 min, resume at T+30 min, no trigger → not missed (host not running).
 - Persistent timer whose run at T was missed during downtime and ran at boot → not missed; a normal execution.
 - An ambiguous run may have been the expected one → no missed run is claimed; the task is unverified, because Crontray cannot tell.
@@ -56,7 +57,7 @@ The platform-independent engine: event intake, execution lifecycle, task status 
 | --- | --- |
 | REQ-MON-001 | CT-MON-01 |
 | REQ-MON-002 | CT-MON-02, CT-MON-03, CT-MON-04 |
-| REQ-MON-003 | CT-MON-05, CT-MON-25, CT-MON-26 |
+| REQ-MON-003 | CT-MON-05, CT-MON-25, CT-MON-26, CT-MON-28 |
 | REQ-MON-004 | CT-MON-06, CT-MON-07, CT-MON-08, CT-MON-09, CT-MON-10, CT-MON-26, CT-MON-27 |
 | REQ-MON-005 | CT-MON-11 |
 | REQ-MON-006 | CT-MON-12 |

@@ -1,5 +1,5 @@
-//! One Crontray per user: the instance lock, and the session bus name through
-//! which a later launch brings the running one forward.
+//! One Crontray per user: the instance lock, and the name through which a later
+//! launch brings the running one forward.
 
 use std::{
     fs::{File, TryLockError},
@@ -22,9 +22,14 @@ mod linux;
 #[cfg(target_os = "linux")]
 pub(super) use linux::{LockWatch, request_activation, serve_activation};
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "windows")]
+mod windows;
+#[cfg(target_os = "windows")]
+pub(super) use windows::{LockWatch, request_activation, serve_activation};
+
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 mod unsupported;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub(super) use unsupported::{LockWatch, request_activation, serve_activation};
 
 /// The exclusive lock that makes this process the user's Crontray.
@@ -82,7 +87,7 @@ impl InstanceLock {
 }
 
 /// What the watch on the lock tells the running application.
-pub(super) enum LockEvent {
+pub enum LockEvent {
     /// The user must be told.
     Warning(AppWarning),
     /// The lock cannot be held any more, so the application must close.
@@ -91,7 +96,7 @@ pub(super) enum LockEvent {
 
 /// Why the lock cannot be held any more.
 #[derive(Debug, Error)]
-pub(super) enum LockLoss {
+pub enum LockLoss {
     #[error("{} was deleted or moved", .0.display())]
     Directory(PathBuf),
 

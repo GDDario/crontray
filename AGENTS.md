@@ -14,7 +14,9 @@ StatusNotifierItem, not one desktop. XFCE is only the initial development and
 manual-test environment; support for each further desktop is added and verified
 incrementally (backlog `DEF-06`). Do not design for XFCE-specific behavior.
 
-**Status: Feature 1 (application foundation) is implemented.** Do not write
+**Status: Feature 1 (application foundation) is implemented, and part of
+Feature 14 (Windows), with the shared parts it needs from Features 2, 5 and 6;
+their plans say what is missing.** Do not write
 code for a feature until its `spec.md`, `plan.md` and `contract.md` exist and
 its HIGH-impact assumptions are answered.
 
@@ -23,7 +25,8 @@ This project follows Spec-Driven Development with contract-driven TDD.
 ## Technologies
 
 - Rust (stable, edition 2024)
-- GTK4 (Linux windows), StatusNotifierItem (Linux tray)
+- GTK4 (windows on both systems), StatusNotifierItem (Linux tray),
+  `Shell_NotifyIconW` (Windows tray)
 - Tokio, zbus, tracing
 - Plain-text history log file (`~/.crontray/history.log`); no database; all
   Crontray files under `~/.crontray/`, never XDG directories, except the
@@ -46,7 +49,8 @@ cargo deny check                                         # licenses, advisories,
 ```
 
 Linux build prerequisites: `libgtk-4-dev`, `libsystemd-dev`, `pkg-config`
-(exact list maintained in Feature 1's plan and the README).
+(exact list maintained in Feature 1's plan and the README). Windows build
+prerequisites are in the README.
 
 Before a change is considered complete, the four gates in
 `docs/spec/project/conventions.md` §20 MUST pass.

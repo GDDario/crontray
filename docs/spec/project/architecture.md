@@ -74,7 +74,9 @@ src/
 ├── tray/
 │   ├── mod.rs              # TrayController: snapshot → icon + menu; menu → AppCommand
 │   ├── icon.rs             # OverallStatus → icon asset + tooltip text
-│   └── menu.rs             # menu model (toolkit-free) + SNI binding (cfg linux)
+│   ├── menu.rs             # menu model (toolkit-free)
+│   ├── sni.rs              # SNI binding (cfg linux)
+│   └── windows.rs          # notification area binding (cfg windows)
 ├── ui/
 │   ├── mod.rs              # window lifecycle on the UI thread
 │   ├── dashboard.rs        # DashboardViewModel
@@ -82,7 +84,7 @@ src/
 │   ├── history.rs          # HistoryViewModel
 │   ├── logs.rs             # LogViewModel
 │   ├── settings.rs         # SettingsViewModel
-│   └── gtk/                # GTK4 views (cfg linux); one file per screen
+│   └── gtk/                # GTK4 views (Linux and Windows, ADR 0007); one file per screen
 ├── scheduler/
 │   ├── mod.rs              # provider registry
 │   ├── traits.rs           # SchedulerProvider, EvidenceSource, ports
@@ -219,10 +221,11 @@ crate MAY be split into a workspace (ADR required).
 
 ```text
 Main thread:      GTK main loop (Linux UI) — never blocks
+Windows UI:       a thread for the tray icon and its menu; a thread for GTK, started with the first window (ADR 0007)
 Runtime threads:  Tokio multi-thread runtime (2 workers max) — engine, D-Bus, journal, history writer
 Exit requests:    received on the main thread, not on a runtime worker, so blocked background work cannot delay them
 Tray:             SNI service on the runtime (zbus), menu actions → AppCommand channel
-Blocking pool:    spawn_blocking for history file I/O, file reads, COM calls (Windows: dedicated STA thread)
+Blocking pool:    spawn_blocking for history file I/O, file reads, COM calls (Windows: dedicated thread)
 ```
 
 * UI → application: `AppCommand` over a bounded `tokio::sync::mpsc` channel.

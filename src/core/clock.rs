@@ -1,6 +1,9 @@
 //! The current time, behind a replaceable provider.
 
+use std::time::Duration;
+
 use jiff::Timestamp;
+use serde::{Serialize, Serializer};
 
 /// An instant in UTC, the only form in which time is kept internally.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -10,6 +13,22 @@ impl UtcTimestamp {
     /// Wraps an instant, which carries no time zone of its own.
     pub fn new(instant: Timestamp) -> Self {
         Self(instant)
+    }
+
+    /// The instant, for a view model to show in the local time zone.
+    pub fn as_timestamp(self) -> Timestamp {
+        self.0
+    }
+
+    /// The time passed since `earlier`, or `None` when that is later.
+    pub fn since(self, earlier: Self) -> Option<Duration> {
+        self.0.duration_since(earlier.0).try_into().ok()
+    }
+}
+
+impl Serialize for UtcTimestamp {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(&self.0)
     }
 }
 

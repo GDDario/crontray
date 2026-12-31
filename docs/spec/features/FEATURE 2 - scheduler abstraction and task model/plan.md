@@ -105,6 +105,12 @@ All scenarios are unit tests in `scheduler/models.rs`, `scheduler/capabilities.r
 ## Security and performance constraints
 `SensitiveText` must also redact in `serde` serialization unless serialized through an explicit `RevealForDisplay` wrapper (not used by storage). Model types are `Clone` but cheap (`Arc<str>` for large strings) to keep 500 tasks × snapshots small.
 
+## Built with Feature 14
+On 2026-12-31 the parts that Windows needs were built, with tests for CT-SCH-01 to CT-SCH-19 and CT-SCH-22. The checklists stay open until they are reviewed for Linux. Differences from the interfaces above:
+- `SchedulerProvider` has `resync`, one look at everything, which Refresh also uses; `start_monitoring` begins with it.
+- `SchedulerEvent` has `CapabilitiesChanged`, because what Windows lets Crontray observe can change while it runs.
+- Still missing: the `EvidenceSource` port, and the scenarios of the mock provider (CT-SCH-20, CT-SCH-21).
+
 ## Tasks
 
 ### Task 1: Availability and timestamps

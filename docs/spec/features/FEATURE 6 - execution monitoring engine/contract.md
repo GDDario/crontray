@@ -242,6 +242,13 @@ Feature: Execution monitoring engine
     And no trigger evidence for "backup" arrived
     When the time reaches 02:05:00Z
     Then no missed execution of "backup" exists
+
+  @CT-MON-28 @req:REQ-MON-003 @unit
+  Scenario: A run dated in the future does not hide the runs after it
+    Given a confirmed success of "backup" with the end time 05:30Z was read at 02:40Z
+    When a failure of "backup" that ended at 03:00Z is read at 03:00Z
+    Then the status of "backup" is failed
+    And the earlier execution still shows the end time 05:30Z
 ```
 
 ## Coverage
@@ -274,3 +281,4 @@ Feature: Execution monitoring engine
 | CT-MON-25 | REQ-MON-003 | unit | `ct_mon_25_late_older_run_keeps_status` |
 | CT-MON-26 | REQ-MON-004, REQ-MON-003 | unit | `ct_mon_26_ambiguous_run_not_missed` |
 | CT-MON-27 | REQ-MON-004 | unit | `ct_mon_27_approximate_time_not_missed` |
+| CT-MON-28 | REQ-MON-003 | unit | `ct_mon_28_future_run_does_not_hide_later_ones` |

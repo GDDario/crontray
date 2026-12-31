@@ -30,6 +30,31 @@ jobs:
       - run: command -v dbus-daemon || (sudo apt-get update && sudo apt-get install -y dbus-daemon)
       - run: cargo test --locked --all-features
 
+  windows:
+    runs-on: windows-latest
+    env:
+      GTK_URL: https://github.com/wingtk/gvsbuild/releases/download/2026.12.0/GTK4_Gvsbuild_2026.12.0_x64.zip
+      GTK_SHA256: f79c14dd320d1afd62baf2652d62ee96a589a418b43ed4f3772c70fc9df92610
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Install GTK
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\gtk.zip"
+          $gtk = "$env:RUNNER_TEMP\gtk"
+          Invoke-WebRequest $env:GTK_URL -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne $env:GTK_SHA256) { throw 'unexpected GTK archive' }
+          Expand-Archive $zip $gtk
+          "PKG_CONFIG_PATH=$gtk\lib\pkgconfig" >> $env:GITHUB_ENV
+          "$gtk\bin" >> $env:GITHUB_PATH
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --all-features
+      # They only read what Task Scheduler has.
+      - run: cargo test --locked --all-features -- --ignored
+
   # The oldest Rust that Cargo.toml promises.
   minimum-rust:
     runs-on: ubuntu-latest

@@ -54,6 +54,11 @@ Session bus: `org.kde.StatusNotifierWatcher` (presence + `NameOwnerChanged` to d
 - Tray process work ≤ 1 ms per state change; no timers while idle.
 - Window created lazily; destroyed on close to return memory (budget: idle ≤ 40 MiB).
 
+## Built with Feature 14
+On 2026-12-31 the shared parts were built for Windows: the overall status, icon, tooltip, menu model, task list and About view models, and their GTK views. The checklists stay open, because nothing of it is connected on Linux yet. Differences:
+- The icons are drawn by `tray/icon.rs` at the size that is needed, not rendered from SVG files at build time, so there is no `resvg` and no `assets/icons`. Linux may still need named icons for the icon theme.
+- `WindowHost` (`ui/mod.rs`) and `TrayHost` (`tray/mod.rs`) are the ports to the toolkit and the tray of the system.
+
 ## Tasks
 
 ### Task 1: Overall status derivation

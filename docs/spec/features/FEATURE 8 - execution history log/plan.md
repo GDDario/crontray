@@ -34,7 +34,7 @@ The example shows one run in progress and then failed, one missed run, one recor
 
 | Record | First timestamp | Fields, in order |
 | --- | --- | --- |
-| `execution` | event time | `id`, `task`+, `name`, `kind`, `account`, `os`, `expected`?, `triggered`, `start`, `end`, `exit`, `verdict`, `result`, `reason`?, `error`?, `unexpected`, `inconsistent`, `live`, `seen`, `run`, `evidence`\*, `omitted`? |
+| `execution` | event time | `id`, `task`+, `name`, `kind`, `account`, `os`, `expected`?, `triggered`, `start`, `end`, `exit`, `verdict`, `result`, `reason`?, `error`?, `unexpected`, `inconsistent`, `live`, `seen`, `last_seen`?, `run`, `evidence`\*, `omitted`? |
 | `task` | `first_seen` | `id`, `name`, `kind`, `scope`, `owner`, `schedule`, `fingerprint`, `first_seen`, `removed`? |
 | `change` | when it was observed | `task`, `change` (`added`, `removed`, `changed`), `aspects`? |
 | `gap` | `from` | `id`, `scope` (`all`, `integration:<kind>`, `source:<name>`, or `history` for a damaged line), `from`, `to`, `cause`, `task`? |
@@ -45,7 +45,7 @@ The example shows one run in progress and then failed, one missed run, one recor
 - Markers, always bare: `-` (not known yet) is allowed in `triggered`, `start`, `end`, `exit`, `verdict`, and a gap's `to`. `unavailable:<reason>`, with reason `not_provided`, `not_supported`, `permission_required`, or `hidden`, is allowed in every field whose domain type is `Availability<T>`. Text that is `-` or starts with `unavailable:` is quoted, and an empty text is written `""`.
 - `exit` is `code:<n>`, `signal:<n>`, or `scheduler:<n>`. `verdict` is the result name or code the scheduler reported for this run. `result` is `in_progress`, `confirmed_success`, `failed`, `result_unknown`, `missed`, `skipped`, or `stopped`; `reason` is the Feature 2 reason in snake case. `error` is structured error information, at most 512 characters.
 - `run` is the Feature 7 or 14 run key, its parts joined by `:`. `evidence` is the source name, a space, and the reference.
-- `expected` is when a missed run should have started. `seen` is the first observation time. `task` in a gap names the task of a damaged line. `omitted` is the number of evidence references left out.
+- `expected` is when a missed run should have started. `seen` is the first observation time. `last_seen` is the time of the latest evidence, written only when the event time is later than it, because it then decides the order (REQ-PER-022). `task` in a gap names the task of a damaged line. `omitted` is the number of evidence references left out.
 - `sum`, always last, is the CRC-32 (IEEE) of the line's bytes before ` sum=`, as 8 lowercase hexadecimal digits.
 - Decoding builds the execution with `TaskExecution::restore` (Feature 2), which derives the proof of a success from `exit` and `verdict` alone, by the rules for a live run. A claimed success that they do not prove is a damaged line. The kind and the observation time of each evidence item are not stored, because nothing needs them after the result is decided.
 - In a damaged line, the `id` and `task` fields are read one by one. A value counts only if it decodes and equals an identifier already known from a readable line or from discovery.

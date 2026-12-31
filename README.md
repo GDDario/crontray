@@ -6,7 +6,7 @@ Crontray watches the schedulers that already exist on your machine — cron, ana
 
 Crontray is **not** a scheduler. It never runs, edits, enables, or deletes tasks, and it never asks for administrator rights. When the operating system hides something from an ordinary user, Crontray tells you what is hidden and why instead of guessing.
 
-> **Status:** early development. Only the application foundation (Feature 1) is implemented: it starts, runs once per user, logs, and exits. It does not show or monitor any task yet.
+> **Status:** early development. On **Windows**, Crontray shows the tasks of Task Scheduler, checks their runs every 30 seconds, and has a tray icon, a menu, and a task list. It has no history, notifications, settings page, or start at login yet, and it forgets which failures you marked as seen when it exits. On **Linux**, only the application foundation (Feature 1) works: it starts, runs once per user, logs, and exits, and shows no tasks yet.
 
 ## What the tray colors mean
 
@@ -89,7 +89,23 @@ Start with:
 - [`docs/spec/project/threat-model.md`](docs/spec/project/threat-model.md)
 - [`docs/adr/`](docs/adr/) — architecture decisions
 
-Installation, build, permission, and troubleshooting guides are delivered by Feature 15.
+### Building on Windows
+
+You need Rust with the MSVC toolchain, `pkg-config`, and the GTK4 development
+files for MSVC, for example a [gvsbuild](https://github.com/wingtk/gvsbuild/releases)
+release, which contains both. With it unpacked in `C:\gtk`, in PowerShell:
+
+```powershell
+$env:PKG_CONFIG_PATH = 'C:\gtk\lib\pkgconfig'
+$env:LIB = "C:\gtk\lib;$env:LIB"
+$env:PATH = "C:\gtk\bin;$env:PATH"
+cargo run --release
+```
+
+The program needs the GTK libraries when it runs, either in the `PATH` or next
+to `crontray.exe`.
+
+Installation, permission, and troubleshooting guides are delivered by Feature 15.
 
 ## Security
 

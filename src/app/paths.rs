@@ -17,11 +17,18 @@ pub(super) use linux::SettingsFile;
 #[cfg(target_os = "linux")]
 pub use linux::{AppPaths, PrivateDirs};
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "windows")]
+mod windows;
+#[cfg(target_os = "windows")]
+pub(super) use windows::SettingsFile;
+#[cfg(target_os = "windows")]
+pub use windows::{AppPaths, PrivateDirs};
+
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 mod unsupported;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub(super) use unsupported::SettingsFile;
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub use unsupported::{AppPaths, PrivateDirs};
 
 /// The process surroundings: where files go, who owns them, and what the
@@ -33,7 +40,8 @@ pub trait EnvSource {
     /// The home directory recorded in the user account database.
     fn account_home(&self) -> Option<PathBuf>;
 
-    /// The user that must own everything Crontray uses.
+    /// The user that must own everything Crontray uses. Windows does not
+    /// number its users, and asks the process itself instead.
     fn effective_user_id(&self) -> u32;
 
     /// Whether the system may be asked to report changes of files.

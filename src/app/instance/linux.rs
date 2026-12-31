@@ -212,6 +212,7 @@ impl Activation {
 /// Takes the name and answers on it until told to stop. Without a bus, or with
 /// the name taken, Crontray runs on and only cannot be brought forward.
 pub(in crate::app) async fn serve_activation(
+    _dirs: Arc<PrivateDirs>,
     commands: mpsc::Sender<AppCommand>,
     mut stop: StopSignal,
 ) {
@@ -249,7 +250,7 @@ async fn take_name(commands: mpsc::Sender<AppCommand>) -> zbus::Result<Connectio
 
 /// Asks the running instance to come forward, giving up silently: it may be in
 /// another session, or there may be no bus at all.
-pub(in crate::app) fn request_activation() {
+pub(in crate::app) fn request_activation(_dirs: &PrivateDirs) {
     // A thread of its own bounds even a step that blocks instead of waiting.
     within(Instant::now() + ACTIVATE_TIMEOUT, || {
         let runtime = tokio::runtime::Builder::new_current_thread()

@@ -429,7 +429,9 @@ fn scan(root: &Path, dir: &Path, errors: &mut Vec<String>) {
         if path.is_dir() {
             scan(root, &path, errors);
         } else if path.extension().is_some_and(|extension| extension == "rs") {
+            // The rules are written with `/`, which Windows does not use.
             let file = path.strip_prefix(root).unwrap().to_string_lossy();
+            let file = file.replace('\\', "/");
             errors.extend(violations(&file, &fs::read_to_string(&path).unwrap()));
         }
     }

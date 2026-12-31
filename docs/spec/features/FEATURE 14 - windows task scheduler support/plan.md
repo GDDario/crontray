@@ -1,23 +1,32 @@
 # SECTION 2: PLAN - Windows Task Scheduler support
 
 ## Required context
-All project documents; `platform-analysis.md` §3; ADRs 0001, 0002, 0005. Features 1–13 complete on Linux. A new ADR is required before Task 1 for the Windows UI layer.
+All project documents; `platform-analysis.md` §3; ADRs 0001, 0002, 0005. ADR 0007 for the Windows UI layer.
+
+**Order changed on 2026-12-31, at the user's request:** Windows is made to work before the Linux features. The shared parts it needs from Features 2, 5, and 6 are built with it; the plans of those features say which. What needs a later feature stays open here: event channel evidence (Task 4), and toasts and start at login (Task 6). There is no history log yet (Feature 8), so runs and acknowledged failures are forgotten on exit.
 
 ## Architecture impact
 ```text
 src/scheduler/windows/mod.rs
-src/scheduler/windows/com.rs              # STA thread owning ITaskService; request/response channel
+src/scheduler/windows/com.rs              # thread owning ITaskService; request/response channel
 src/scheduler/windows/task_scheduler.rs   # TaskSchedulerProvider (discovery, fallback polling)
+src/scheduler/windows/fallback.rs         # pure: difference of two looks → observations
 src/scheduler/windows/task_map.rs         # pure: task facts → ScheduledTask; trigger rendering
 src/scheduler/windows/result_codes.rs     # pure TaskResultCode table
-src/scheduler/windows/event_log.rs        # EvtSubscribe/EvtQuery, bookmarks → observations
+src/scheduler/windows/event_log.rs        # channel status; later EvtSubscribe/EvtQuery, bookmarks → observations
 src/scheduler/windows/event_map.rs        # pure: event XML fields → observations
 src/tray/windows.rs                       # Shell_NotifyIconW binding of MenuModel/IconSpec
 src/notifications/windows.rs              # toast notifier
 src/app/autostart.rs                      # HKCU Run entry (cfg windows)
-src/ui/<toolkit>/                         # per ADR 0007
+src/ui/gtk/                               # shared with Linux (ADR 0007)
+src/app/paths/windows.rs                  # per-user directory, private access lists, file checks
+src/app/instance/windows.rs               # lock file + named pipe for activation
+src/app/lifecycle/windows.rs              # Ctrl+C, close, sign-out and shutdown
+src/app/alert/windows.rs                  # message box for a failure to start without a console
 ```
-**ADR 0007 (to write in Task 1): Windows window layer.** Options: (a) GTK4 on Windows (reuses `ui/gtk`, less native), (b) native Win32/WinUI views over the same view models, (c) a cross-platform toolkit. Decided 2026-12-07: (a) GTK4 for windows, with native tray and notifications, to keep one view layer; revisit if look-and-feel is unacceptable.
+ADR 0007 decides the window layer: GTK4 for windows, native tray and notifications.
+
+The activation pipe is named after the user's SID and a hash of the Crontray directory, and only that user may open it. The lock and the Crontray directory are held open, so Windows refuses to delete or rename them while Crontray runs.
 
 ## Data model changes
 - `WinMeta { path, folder, author, principal: Principal { account, logon_type, run_level }, triggers: Vec<TriggerInfo>, actions: Vec<ActionInfo>, hidden: bool, missed_runs: u32, last_result: Availability<TaskResultCode> }`
@@ -26,12 +35,11 @@ src/ui/<toolkit>/                         # per ADR 0007
 ## Interfaces
 ```rust
 pub trait TaskSchedulerApi: Send + Sync {   // implemented by the COM STA thread; faked in tests
-    fn list(&self) -> Result<TaskTree, ApiError>;                // folders + tasks + access errors
-    fn running(&self) -> Result<Vec<RunningInstance>, ApiError>;
+    fn list(&self) -> Result<TaskTree, ApiError>;                // folders + tasks + whether each runs + access errors
 }
 pub trait EventChannel: Send + Sync {
     fn status(&self) -> ChannelStatus;                           // Enabled | Disabled | AccessDenied | Missing
-    fn subscribe(&self, from: Option<Bookmark>) -> Result<EventStream, ApiError>;
+    fn subscribe(&self, from: Option<Bookmark>) -> Result<EventStream, ApiError>;   // Task 4
 }
 pub fn map_event(fields: &EventFields) -> Option<ExecutionObservation>;   // pure
 pub fn interpret(code: u32) -> TaskResultCode;                            // pure
@@ -48,7 +56,9 @@ Poll justification: without the operational channel Task Scheduler offers no cha
 | Crate | Why |
 | --- | --- |
 | `windows` (TaskScheduler, Com, EventLog, Shell, UI_Notifications features) | Native APIs mandated by the brief |
-| `quick-xml` | Parse event XML (untrusted input; size-bounded) |
+| `gtk4` | Window (ADR 0007) |
+| `jiff` with its bundled time zones | Windows has no time zone database that can be read |
+| `quick-xml` (Task 4) | Parse event XML (untrusted input; size-bounded) |
 
 ## Testing strategy
 - Unit (run on all OSes): `task_map`, `result_codes`, `event_map`, trigger rendering — from fixture structs and event XML fixtures.
@@ -57,38 +67,38 @@ Poll justification: without the operational channel Task Scheduler offers no cha
 - Manual: Windows 10 22H2 and Windows 11 24H2 — tray, toast, history disabled/enabled.
 
 ## Security and performance constraints
-- COM initialised as STA on a dedicated thread; all calls with timeouts via cancellation of the request.
+- COM runs on a dedicated thread; a request that is not answered within 60 s is given up.
 - Definition XML read only to extract fields, never stored.
 - Event XML parsing bounded to 64 KiB per event.
 
 ## Tasks
 
 ### Task 1: ADR 0007 and Windows build
-**What to build:** ADR 0007; Windows target compiles; CI job for `x86_64-pc-windows-msvc`.
-**Files likely affected:** `docs/adr/0007-*.md`, `Cargo.toml`, CI
+**What to build:** ADR 0007; Windows target compiles, with GTK loaded late; CI job for `x86_64-pc-windows-msvc`.
+**Files likely affected:** `docs/adr/0007-*.md`, `Cargo.toml`, `build.rs`, CI
 **Contract scenarios:** none (prerequisite)
-**Dependencies:** Features 1–13
-- [ ] Write ADR 0007 and get it accepted
-- [ ] Add Windows CI job running fmt/clippy/test
+**Dependencies:** Feature 1
+- [x] Write ADR 0007
+- [ ] Add Windows CI job running clippy and tests (written; not run yet)
 - [ ] Confirm the Linux gates still pass
 
 ### Task 2: Mapping and result codes
 **What to build:** `task_map.rs`, `result_codes.rs`.
 **Files likely affected:** `src/scheduler/windows/task_map.rs`, `src/scheduler/windows/result_codes.rs`
-**Contract scenarios:** CT-WIN-03, CT-WIN-04, CT-WIN-14
+**Contract scenarios:** CT-WIN-03, CT-WIN-04, CT-WIN-14, CT-WIN-15
 **Dependencies:** Task 1
-- [ ] Write failing tests
-- [ ] Implement
-- [ ] Refactor
+- [x] Write tests
+- [x] Implement
+- [x] Refactor
 
 ### Task 3: COM discovery and access errors
 **What to build:** STA thread, folder walk, hidden tasks, unreadable reporting.
 **Files likely affected:** `src/scheduler/windows/com.rs`, `src/scheduler/windows/task_scheduler.rs`
 **Contract scenarios:** CT-WIN-01, CT-WIN-02
 **Dependencies:** Task 2
-- [ ] Write failing contract tests with the fake API
-- [ ] Implement; run integration test on Windows
-- [ ] Refactor
+- [x] Write contract tests with the fake API
+- [x] Implement; run integration test on Windows
+- [x] Refactor
 
 ### Task 4: Event channel evidence
 **What to build:** Channel status, subscription, bookmarks, event mapping, instance correlation, backfill.
@@ -102,14 +112,14 @@ Poll justification: without the operational channel Task Scheduler offers no cha
 ### Task 5: Fallback mode and missed runs
 **What to build:** 30 s polling of running/last-run, disclosure, missed-run counter.
 **Files likely affected:** `src/scheduler/windows/task_scheduler.rs`
-**Contract scenarios:** CT-WIN-07, CT-WIN-08, CT-WIN-09
+**Contract scenarios:** CT-WIN-07, CT-WIN-08, CT-WIN-09, CT-WIN-16
 **Dependencies:** Task 3
-- [ ] Write failing tests
-- [ ] Implement
-- [ ] Refactor
+- [x] Write tests
+- [x] Implement
+- [x] Refactor
 
 ### Task 6: Tray, toasts, storage, autostart
-**What to build:** Windows tray binding, toast notifier with activation, per-user ACLs including the file checks of REQ-FND-016, HKCU Run entry, UI per ADR 0007.
+**What to build:** Windows tray binding (done), toast notifier with activation, per-user ACLs including the file checks of REQ-FND-016 (done), HKCU Run entry, UI per ADR 0007 (task list and About done).
 **Files likely affected:** `src/tray/windows.rs`, `src/notifications/windows.rs`, `src/app/paths.rs`, `src/app/autostart.rs`
 **Contract scenarios:** CT-WIN-10, CT-WIN-11, CT-WIN-12, CT-WIN-13
 **Dependencies:** Task 5
@@ -117,8 +127,17 @@ Poll justification: without the operational channel Task Scheduler offers no cha
 - [ ] Implement
 - [ ] Manual verification on Windows 10 and 11; gates green on all targets
 
+### Task 7: Start, second launch, and exit
+**What to build:** Private Crontray directory, instance lock, activation through a named pipe, exit on console and session events.
+**Files likely affected:** `src/app/paths/windows.rs`, `src/app/instance/windows.rs`, `src/app/lifecycle/windows.rs`, `tests/contract/win_contract.rs`
+**Contract scenarios:** CT-WIN-17, CT-WIN-18
+**Dependencies:** Task 1
+- [x] Write contract tests that start the real program
+- [x] Implement
+- [x] Refactor
+
 ## Review checkpoint
-Reviewed 2026-12-07: all assumptions below are answered.
+Reviewed 2026-12-07: assumptions 1–5 are answered.
 
 ## Assumptions to review
 1. Assumption: The window layer on Windows reuses GTK4 while tray and notifications are native (ADR 0007) — Impact: HIGH
@@ -131,3 +150,8 @@ Reviewed 2026-12-07: all assumptions below are answered.
    Assumption answer: Confirmed (2026-12-07).
 5. Assumption: Enabling of the event channel is detected on Refresh or within 5 minutes — Impact: LOW
    Assumption answer: Confirmed (2026-12-07).
+
+## Verification log
+| Date | Environment | Result |
+| --- | --- | --- |
+| 2026-12-31 | Windows 11, release build, GTK 4.24.2 | Tray icon thread, menu, task list with the real tasks (as many as PowerShell lists), second launch, closing the window, and Exit work. Start: 0.1 s of processor time, 21 MB. Idle: about 0.3 % of one core. Window: visible after 0.8 s, about 150 MB, not returned on close. Marking a failure as seen works in a test of the real widgets. Not checked: how the icon looks in the taskbar, sign-out and shutdown, Windows 10 |

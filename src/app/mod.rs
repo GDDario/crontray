@@ -9,17 +9,33 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::core::logging::{self, FlushGuard, LogLevel};
+use tokio::sync::mpsc;
+use tokio_util::sync::CancellationToken;
+
+use crate::{
+    core::{
+        clock::SystemClock,
+        ids::UuidV7Generator,
+        logging::{self, FlushGuard, LogLevel},
+    },
+    monitor::engine::{self, EngineDeps},
+    scheduler::traits::SchedulerProvider,
+    tray::{self, TrayHost},
+    ui::WindowHost,
+};
 
 use self::{
     diagnostics::Stderr,
     instance::{InstanceError, InstanceLock, LockWatch},
-    lifecycle::{AppHandle, FAILURE, FLUSH_BUDGET, Stopped, WaitingHistory, within},
-    paths::{AppFile, AppPaths, EnvSource, ProcessEnv, StartupError},
+    lifecycle::{
+        AppHandle, FAILURE, FLUSH_BUDGET, Publish, Routes, Stopped, WaitingHistory, within,
+    },
+    paths::{AppFile, AppPaths, EnvSource, PrivateDirs, ProcessEnv, StartupError},
     settings::SettingsStore,
     state::{AppState, AppWarning},
 };
 
+mod alert;
 pub mod diagnostics;
 pub mod events;
 pub mod instance;
@@ -28,6 +44,57 @@ pub mod paths;
 pub mod settings;
 pub mod state;
 
+/// The adapters of the operating system.
+#[cfg(target_os = "windows")]
+mod platform {
+    use jiff::tz::TimeZone;
+
+    use super::*;
+    use crate::{
+        scheduler::windows::{ComTaskScheduler, OperationalChannel, TaskSchedulerProvider},
+        tray::windows::NotificationArea,
+        ui::gtk::GtkHost,
+    };
+
+    pub(super) fn providers() -> Vec<Arc<dyn SchedulerProvider>> {
+        vec![Arc::new(TaskSchedulerProvider::new(
+            Arc::new(ComTaskScheduler::default()),
+            Arc::new(OperationalChannel),
+            TimeZone::system,
+        ))]
+    }
+
+    pub(super) fn surfaces(app: &AppHandle) -> Surfaces {
+        let tray = NotificationArea::start(app.commands.clone())
+            .inspect_err(|_| tracing::error!("the tray icon cannot be shown"))
+            .ok();
+
+        Surfaces {
+            tray: tray.map(|tray| Arc::new(tray) as _),
+            window: Some(Arc::new(GtkHost::new(
+                app.state.clone(),
+                app.commands.clone(),
+            ))),
+        }
+    }
+}
+
+/// Nothing yet: Linux gets its adapters with Features 3 to 6.
+#[cfg(not(target_os = "windows"))]
+mod platform {
+    use super::*;
+
+    pub(super) fn providers() -> Vec<Arc<dyn SchedulerProvider>> {
+        Vec::new()
+    }
+
+    pub(super) fn surfaces(_app: &AppHandle) -> Surfaces {
+        Surfaces::default()
+    }
+}
+
+/// Requests to the monitor that wait while it is busy.
+const MONITOR_QUEUE: usize = 8;
 /// For what a second launch says, after it has asked the running instance to
 /// come forward. It must end within 2 s even when nothing reads what it says.
 const HAND_OVER_REPORT_BUDGET: Duration = Duration::from_millis(500);
@@ -35,7 +102,63 @@ const HAND_OVER_REPORT_BUDGET: Duration = Duration::from_millis(500);
 /// Runs Crontray until it is asked to exit.
 pub fn run() -> ExitCode {
     // There is no history log yet, so nothing can be left unsaved.
-    ExitCode::from(launch(&ProcessEnv, None, |_| {}))
+    ExitCode::from(launch_with(&ProcessEnv, None, |app, publish| Routes {
+        monitor: monitor(platform::providers(), &app, publish),
+        window: show(platform::surfaces(&app), &app),
+    }))
+}
+
+/// The parts that the user sees, each if there is one.
+#[derive(Default)]
+struct Surfaces {
+    tray: Option<Arc<dyn TrayHost>>,
+    window: Option<Arc<dyn WindowHost>>,
+}
+
+/// Monitors the schedulers of `providers`, if there are any, and returns where
+/// to send requests to the monitor.
+fn monitor(
+    providers: Vec<Arc<dyn SchedulerProvider>>,
+    app: &AppHandle,
+    publish: Publish,
+) -> Option<mpsc::Sender<engine::MonitorRequest>> {
+    if providers.is_empty() {
+        return None;
+    }
+
+    let (requests, received) = mpsc::channel(MONITOR_QUEUE);
+    let deps = EngineDeps {
+        providers,
+        clock: Arc::new(SystemClock),
+        ids: Arc::new(UuidV7Generator),
+        publish,
+    };
+    app.background.spawn(|mut stop| async move {
+        let cancel = CancellationToken::new();
+        tokio::select! {
+            () = engine::run(deps, received, cancel.clone()) => {}
+            () = stop.stopped() => cancel.cancel(),
+        }
+    });
+
+    Some(requests)
+}
+
+/// Keeps the tray up to date, and returns the window.
+fn show(surfaces: Surfaces, app: &AppHandle) -> Option<Arc<dyn WindowHost>> {
+    if let Some(host) = surfaces.tray {
+        let state = app.state.clone();
+        app.background.spawn(|mut stop| async move {
+            tokio::select! {
+                () = tray::follow(state, host.clone()) => {}
+                () = stop.stopped() => {}
+            }
+            // It would otherwise stay until the mouse moves over it.
+            let _ = tokio::task::spawn_blocking(move || host.close()).await;
+        });
+    }
+
+    surfaces.window
 }
 
 /// [`run`] with its surroundings chosen by the caller. `started` is given the
@@ -47,6 +170,17 @@ pub fn launch(
     env: &dyn EnvSource,
     history: Option<Arc<dyn WaitingHistory>>,
     started: impl FnOnce(AppHandle),
+) -> u8 {
+    launch_with(env, history, |app, _| {
+        started(app);
+        Routes::default()
+    })
+}
+
+fn launch_with(
+    env: &dyn EnvSource,
+    history: Option<Arc<dyn WaitingHistory>>,
+    started: impl FnOnce(AppHandle, Publish) -> Routes,
 ) -> u8 {
     // Held here so that a startup failure is logged before the flush.
     let mut log_guard = None;
@@ -65,7 +199,7 @@ pub fn launch(
 fn start(
     env: &dyn EnvSource,
     history: Option<Arc<dyn WaitingHistory>>,
-    started: impl FnOnce(AppHandle),
+    started: impl FnOnce(AppHandle, Publish) -> Routes,
     log_guard: &mut Option<FlushGuard>,
 ) -> Result<Stopped, StartupError> {
     let paths = AppPaths::resolve(env)?;
@@ -79,7 +213,7 @@ fn start(
         Ok(lock) => lock,
         Err(InstanceError::AlreadyRunning(warning)) => {
             warnings.extend(warning);
-            return Ok(hand_over(warnings));
+            return Ok(hand_over(&dirs, warnings));
         }
         Err(InstanceError::Unusable(source) | InstanceError::CannotCheck(source)) => {
             let path = dirs.path_of(AppFile::InstanceLock);
@@ -101,7 +235,7 @@ fn start(
     } else {
         Stderr::Redirected
     };
-    let diagnostics = diagnostics::prepare(dirs, settings.log_level, env, stderr);
+    let diagnostics = diagnostics::prepare(dirs.clone(), settings.log_level, env, stderr);
     *log_guard = Some(diagnostics.guard);
     // Fails only if a caller of the library installed one, which then stays.
     let _ = tracing::subscriber::set_global_default(diagnostics.subscriber);
@@ -109,19 +243,23 @@ fn start(
     warnings.extend(diagnostics.warnings);
     warnings.iter().for_each(log_warning);
 
-    lifecycle::run(AppState { warnings }, history, lock_events, |app| {
+    let state = AppState {
+        warnings,
+        ..AppState::default()
+    };
+    lifecycle::run(state, history, lock_events, |app, publish| {
         let commands = app.commands.clone();
         app.background
-            .spawn(|stop| instance::serve_activation(commands, stop));
-        started(app);
+            .spawn(|stop| instance::serve_activation(dirs, commands, stop));
+        started(app, publish)
     })
 }
 
 /// What a second launch does instead of starting. `warnings` are those found on
 /// the way here, which only standard error can carry.
-fn hand_over(warnings: Vec<AppWarning>) -> Stopped {
+fn hand_over(dirs: &PrivateDirs, warnings: Vec<AppWarning>) -> Stopped {
     // First, so that nothing about the output of this process can delay it.
-    instance::request_activation();
+    instance::request_activation(dirs);
 
     let report_by = Instant::now() + HAND_OVER_REPORT_BUDGET;
     let guard = on_stderr(|| warnings.iter().for_each(log_warning));
@@ -170,9 +308,11 @@ fn report_failure(error: &StartupError, log_guard: Option<FlushGuard>) {
 
     // With a time of its own: a stuck standard error has used up the other.
     let sentence = failure_sentence(error);
+    let shown = sentence.clone();
     within(Instant::now() + FLUSH_BUDGET, move || {
         let _ = writeln!(io::stderr(), "{sentence}");
     });
+    alert::show_without_stderr(&shown);
 }
 
 /// What the user is told. The cause is the text of a system error, which names

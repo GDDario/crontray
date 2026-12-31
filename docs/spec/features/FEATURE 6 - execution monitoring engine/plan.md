@@ -50,6 +50,9 @@ None new.
 - Reducer handles 10 000 observations/s on the reference machine (benchmark, not a gate).
 - The engine state keeps the latest 50 concluded executions per task; the full retained history is held by the history log's in-memory index (Feature 8).
 
+## Built with Feature 14
+On 2026-12-31 the reducer, the task status, and a first engine were built for Windows, with tests for CT-MON-01 to CT-MON-05, CT-MON-10, CT-MON-11, CT-MON-13, CT-MON-14, CT-MON-18, CT-MON-25, and CT-MON-28. The checklists stay open. Still missing: inferred misses, gaps, interruptions, pause, history, and notification candidates.
+
 ## Tasks
 
 ### Task 1: Lifecycle and merging
@@ -64,7 +67,7 @@ None new.
 ### Task 2: Task status and acknowledgement
 **What to build:** REQ-MON-003 derivation; acknowledgement.
 **Files likely affected:** `src/monitor/status.rs`, `src/monitor/reducer.rs`
-**Contract scenarios:** CT-MON-05, CT-MON-18, CT-MON-25
+**Contract scenarios:** CT-MON-05, CT-MON-18, CT-MON-25, CT-MON-28
 **Dependencies:** Task 1
 - [ ] Write failing tests
 - [ ] Implement

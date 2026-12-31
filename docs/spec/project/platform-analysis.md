@@ -213,9 +213,15 @@ crate.
   `NumberOfMissedRuns`, `Definition` (triggers, actions, principal, settings).
 * `ITaskService::GetRunningTasks(TASK_ENUM_HIDDEN)` lists running instances
   with `InstanceGuid`, `CurrentAction`, `EnginePID`.
-* Folders and tasks carry security descriptors. An unprivileged user cannot
-  enumerate some folders/tasks (`E_ACCESSDENIED`); these MUST be reported as
-  restricted, not omitted silently.
+* Folders and tasks carry security descriptors. Windows leaves those that an
+  unprivileged user may not see out of its lists **without an error** (verified
+  2026-12-31), so Crontray cannot name them and MUST always say that some may be
+  missing. One that does report `E_ACCESSDENIED` MUST be named as restricted.
+* A task that never ran reports 1999-11-30 as `LastRunTime`, and one without a
+  next run reports 1899-12-30 as `NextRunTime`. These are not dates.
+* Times are in local time without a zone. After the clock was set back, as
+  happens on a computer that also runs Linux, `LastRunTime` can be in the
+  future.
 * Special `LastTaskResult` values include `0x41301` (currently running),
   `0x41303` (has not yet run), `0x41306` (terminated by user), `0x8004131F`
   (instance already running) **[VERIFY full list used]**.

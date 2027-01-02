@@ -137,7 +137,7 @@ Poll justification: without the operational channel Task Scheduler offers no cha
 **Dependencies:** Task 5
 - [x] Write failing tests (ACL check, autostart value)
 - [x] Implement
-- [ ] Manual verification on Windows 10 and 11: CT-WIN-10 and CT-WIN-11 (see the verification log)
+- [ ] Manual verification on Windows 10 and 11: CT-WIN-10 and CT-WIN-11. Blocked: needs a Windows 10 computer, and a Windows 11 one that shows notifications (see the verification log)
 
 ### Task 7: Start, second launch, and exit
 **What to build:** Private Crontray directory, instance lock, activation through a named pipe, exit on console and session events.
@@ -164,7 +164,7 @@ Poll justification: without the operational channel Task Scheduler offers no cha
 **Dependencies:** Tasks 6, 8
 - [x] Write the test script
 - [x] Implement
-- [ ] Manual verification of both ways on Windows 11, with the prompt of Windows
+- [ ] Manual verification of both ways on Windows 11, with the prompt of Windows. Blocked: only a person can answer the prompt (see the verification log)
 
 ## Review checkpoint
 Reviewed 2026-12-07: assumptions 1–5 are answered.
@@ -188,3 +188,5 @@ Reviewed 2026-12-07: assumptions 1–5 are answered.
 | Date | Environment | Result |
 | --- | --- | --- |
 | 2026-12-31 | Windows 11, release build, GTK 4.24.2 | Tray icon thread, menu, task list with the real tasks (as many as PowerShell lists), second launch, closing the window, and Exit work. Start: 0.1 s of processor time, 21 MB. Idle: about 0.3 % of one core. Window: visible after 0.8 s, about 150 MB, not returned on close. Marking a failure as seen works in a test of the real widgets. Not checked: how the icon looks in the taskbar, sign-out and shutdown, Windows 10 |
+| 2027-01-01 | Windows 11, release build, setup program for the current user | Installing, running with only the packed libraries, start at login, and removing while Crontray runs work. The menu offers task history and start at login. Windows accepts notifications, but they are turned off on this computer, so none was seen or clicked. Not checked: the prompt of Windows, the setup for all users, Windows 10 |
+| 2027-01-01 | CI, `windows-latest`, as administrator | With a real Task Scheduler: turning on task history, and the runs of test tasks read from its events (`tests/contract/win_events.rs`). The setup program installs, starts and removes Crontray both ways; for all users it turns on task history (`packaging/windows/test-setup.ps1`) |

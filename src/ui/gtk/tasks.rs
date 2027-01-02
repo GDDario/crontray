@@ -8,6 +8,7 @@ use tokio::sync::mpsc;
 
 use crate::{
     app::events::AppCommand,
+    scheduler::models::TaskId,
     ui::tasks::{TaskListViewModel, TaskRow},
 };
 
@@ -29,6 +30,7 @@ pub(super) struct TasksPage {
     root: gtk::Widget,
     summary: gtk::Label,
     notices: gtk::Label,
+    table: gtk::ColumnView,
     rows: gio::ListStore,
     selection: gtk::SingleSelection,
     shown: RefCell<Option<TaskListViewModel>>,
@@ -94,6 +96,7 @@ impl TasksPage {
             root: root.upcast(),
             summary,
             notices,
+            table,
             rows,
             selection,
             shown: RefCell::new(None),
@@ -113,7 +116,7 @@ impl TasksPage {
         self.notices.set_visible(!page.notices.is_empty());
 
         if shown.as_ref().is_none_or(|old| old.rows != page.rows) {
-            let selected = selected_row(&self.selection).map(|row| (row.source, row.name));
+            let selected = selected_row(&self.selection).map(|row| row.id);
             let rows: Vec<_> = page
                 .rows
                 .iter()
@@ -121,15 +124,30 @@ impl TasksPage {
                 .collect();
             self.rows.splice(0, self.rows.n_items(), &rows);
 
-            let again = selected.and_then(|(source, name)| {
-                let mut rows = page.rows.iter();
-                rows.position(|row| row.source == source && row.name == name)
-            });
-            let position = again.map_or(gtk::INVALID_LIST_POSITION, |index| index as u32);
-            self.selection.set_selected(position);
+            let again = selected.and_then(|id| position(&page, &id));
+            self.selection
+                .set_selected(again.unwrap_or(gtk::INVALID_LIST_POSITION));
         }
         *shown = Some(page);
     }
+
+    /// Selects the task and brings it into view. Nothing when it is gone.
+    pub(super) fn select(&self, task: &TaskId) {
+        let shown = self.shown.borrow();
+        let Some(index) = shown.as_ref().and_then(|page| position(page, task)) else {
+            return;
+        };
+        // Not during the call, which may make the list ask for its rows.
+        drop(shown);
+        let flags = gtk::ListScrollFlags::SELECT | gtk::ListScrollFlags::FOCUS;
+        self.table.scroll_to(index, None, flags, None);
+    }
+}
+
+fn position(page: &TaskListViewModel, task: &TaskId) -> Option<u32> {
+    let index = page.rows.iter().position(|row| row.id == *task)?;
+
+    u32::try_from(index).ok()
 }
 
 fn line() -> gtk::Label {
@@ -187,7 +205,10 @@ fn selected_failure(selection: &gtk::SingleSelection) -> Option<AppCommand> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::ids::{IdGenerator, SequentialIdGenerator};
+    use crate::{
+        core::ids::{IdGenerator, SequentialIdGenerator},
+        scheduler::models::tests::task,
+    };
 
     fn page(rows: Vec<TaskRow>) -> TaskListViewModel {
         TaskListViewModel {
@@ -208,6 +229,7 @@ mod tests {
         let button = button.unwrap();
         let failure = SequentialIdGenerator::default().new_execution_id().into();
         let row = |name: &str, failure| TaskRow {
+            id: task(name).id,
             name: name.into(),
             source: String::new(),
             scheduler: "Mock",
@@ -232,5 +254,10 @@ mod tests {
         assert_eq!(commands.try_recv(), Ok(AppCommand::Acknowledge(failure)));
         tasks.show(page(vec![row("a new one", None), row("backup", None)]));
         assert!(!button.is_sensitive());
+
+        tasks.select(&task("a new one").id);
+        assert_eq!(tasks.selection.selected(), 0);
+        tasks.select(&task("gone").id);
+        assert_eq!(tasks.selection.selected(), 0);
     }
 }

@@ -1,6 +1,6 @@
 # SECTION 3: CONTRACT - Permissions and read-only safety
 
-This contract proves that Crontray cannot run scheduled commands, cannot elevate, cannot modify schedulers, explains restrictions, and copes with permission changes at runtime.
+This contract proves that Crontray cannot run scheduled commands, cannot elevate beyond the one action of ADR 0008, cannot modify schedulers, explains restrictions, and copes with permission changes at runtime.
 
 ```gherkin
 Feature: Permissions and read-only safety
@@ -33,7 +33,7 @@ Feature: Permissions and read-only safety
 
   @CT-PRM-04 @req:REQ-PRM-003 @unit
   Scenario: Elevation mechanisms are absent from the code
-    Given a source file that invokes a privilege elevation tool
+    Given a source file outside the administrative module that invokes a privilege elevation tool
     When the elevation guard runs
     Then the guard fails and names the file and line
     And the real source tree passes the guard

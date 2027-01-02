@@ -20,6 +20,8 @@ pub enum RunKey {
     Named(String),
     /// The start that the scheduler reports as the task's last run.
     LastRun(UtcTimestamp),
+    /// The one record that tells of it, for a run without an identifier.
+    Record(u64),
 }
 
 /// Whether Crontray saw the run happen or read about it later.
@@ -133,6 +135,8 @@ pub enum SkipReason {
 pub enum EvidenceRef {
     /// The last run and result that Task Scheduler keeps for a task.
     LastRunRecord,
+    /// The number of an event in the history of Task Scheduler.
+    EventRecord(u64),
     /// A position in the script of the mock scheduler.
     Script(u64),
 }
@@ -152,6 +156,8 @@ pub struct TaskExecution {
     pub finished_at: Availability<UtcTimestamp>,
     pub exit: Availability<ExitStatus>,
     pub scheduler_result: Availability<SchedulerResult>,
+    /// When the scheduler noticed it, for a run that never took place.
+    pub noticed_at: Option<UtcTimestamp>,
     pub run: Option<RunKey>,
     pub first_seen: UtcTimestamp,
     /// When the latest evidence was received.
@@ -201,6 +207,7 @@ impl TaskExecution {
             finished_at: Availability::NotYetKnown,
             exit: Availability::NotYetKnown,
             scheduler_result: Availability::NotYetKnown,
+            noticed_at: None,
             run: subject.run,
             first_seen: subject.first_seen,
             last_seen: subject.first_seen,
@@ -240,8 +247,13 @@ impl TaskExecution {
     }
 
     /// Records that the run was expected and did not happen.
-    pub fn miss(&mut self, expected_at: Availability<UtcTimestamp>) {
+    pub fn miss(
+        &mut self,
+        expected_at: Availability<UtcTimestamp>,
+        noticed_at: Option<UtcTimestamp>,
+    ) {
         self.triggered_at = expected_at;
+        self.noticed_at = noticed_at;
         self.never_ran(ExecutionResult::Missed);
     }
 
@@ -306,6 +318,7 @@ impl TaskExecution {
             .into_iter()
             .find_map(Availability::known)
             .copied()
+            .or(self.noticed_at)
             .unwrap_or(self.first_seen)
     }
 }

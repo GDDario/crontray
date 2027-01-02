@@ -24,14 +24,15 @@ use tokio::{
 };
 
 use super::{
-    events::{AppCommand, Page},
+    events::AppCommand,
     instance::{LockEvent, LockLoss},
+    options::OptionRequest,
     paths::StartupError,
     state::{AppState, AppWarning},
 };
 use crate::{
     monitor::{engine::MonitorRequest, state::MonitorSnapshot},
-    ui::WindowHost,
+    ui::{View, WindowHost},
 };
 
 #[cfg(target_os = "linux")]
@@ -235,8 +236,37 @@ pub struct AppHandle {
     pub background: Background,
 }
 
-/// Takes every new state of the monitor. Does not block.
-pub(super) type Publish = Box<dyn Fn(MonitorSnapshot) + Send + Sync>;
+/// Changes what the tray and the window show. Does not block.
+#[derive(Clone)]
+pub(super) struct StateWriter(watch::Sender<AppState>);
+
+impl StateWriter {
+    pub(super) fn new(sender: watch::Sender<AppState>) -> Self {
+        Self(sender)
+    }
+
+    pub(super) fn set_monitor(&self, monitor: MonitorSnapshot) {
+        self.0.send_modify(|state| state.monitor = monitor);
+    }
+
+    pub(super) fn set_start_at_login(&self, on: Option<bool>) {
+        self.set(|state| &mut state.start_at_login, on);
+    }
+
+    /// Returns whether that is new.
+    pub(super) fn set_notifications_fail(&self, fail: bool) -> bool {
+        self.set(|state| &mut state.notifications_fail, fail)
+    }
+
+    fn set<T: PartialEq>(&self, field: impl Fn(&mut AppState) -> &mut T, value: T) -> bool {
+        self.0.send_if_modified(|state| {
+            let field = field(state);
+            let changed = *field != value;
+            *field = value;
+            changed
+        })
+    }
+}
 
 /// Where requests go that the main loop does not handle itself. Those for a
 /// part that does not exist are ignored.
@@ -244,37 +274,46 @@ pub(super) type Publish = Box<dyn Fn(MonitorSnapshot) + Send + Sync>;
 pub(super) struct Routes {
     pub monitor: Option<mpsc::Sender<MonitorRequest>>,
     pub window: Option<Arc<dyn WindowHost>>,
+    pub options: Option<mpsc::Sender<OptionRequest>>,
 }
 
 impl Routes {
     /// Handles `command`, and returns whether it was the one to exit.
     fn route(&self, command: AppCommand) -> bool {
-        let request = match command {
+        match command {
             AppCommand::Exit => return true,
             AppCommand::Activate => {
                 tracing::info!("activation requested");
-                self.open(None);
-                return false;
+                self.open(View::Last);
             }
-            AppCommand::OpenPage(page) => {
-                self.open(Some(page));
-                return false;
+            AppCommand::OpenPage(page) => self.open(View::Page(page)),
+            AppCommand::OpenTask(task) => self.open(View::Task(task)),
+            AppCommand::Refresh => request(&self.monitor, MonitorRequest::Refresh),
+            AppCommand::Acknowledge(execution) => {
+                request(&self.monitor, MonitorRequest::Acknowledge(execution));
             }
-            AppCommand::Refresh => MonitorRequest::Refresh,
-            AppCommand::Acknowledge(execution) => MonitorRequest::Acknowledge(execution),
-        };
-        if let Some(monitor) = &self.monitor {
-            // The user can ask again if the queue is full.
-            let _ = monitor.try_send(request);
+            AppCommand::TurnOnTaskHistory => {
+                request(&self.options, OptionRequest::TurnOnTaskHistory);
+            }
+            AppCommand::SetStartAtLogin(on) => {
+                request(&self.options, OptionRequest::SetStartAtLogin(on));
+            }
         }
 
         false
     }
 
-    fn open(&self, page: Option<Page>) {
+    fn open(&self, view: View) {
         if let Some(window) = &self.window {
-            window.open(page);
+            window.open(view);
         }
+    }
+}
+
+fn request<T>(part: &Option<mpsc::Sender<T>>, request: T) {
+    if let Some(part) = part {
+        // The user can ask again if the queue is full.
+        let _ = part.try_send(request);
     }
 }
 
@@ -292,7 +331,7 @@ pub(super) fn run(
     state: AppState,
     history: Option<Arc<dyn WaitingHistory>>,
     mut lock_events: mpsc::UnboundedReceiver<LockEvent>,
-    started: impl FnOnce(AppHandle, Publish) -> Routes,
+    started: impl FnOnce(AppHandle, StateWriter) -> Routes,
 ) -> Result<Stopped, StartupError> {
     let workers =
         Abandoned::build(runtime::Builder::new_multi_thread().worker_threads(WORKER_THREADS))?;
@@ -305,13 +344,12 @@ pub(super) fn run(
         state: StateReceiver::new(state),
         background: background.clone(),
     };
-    let monitored = state_sender.clone();
-    let publish = Box::new(move |monitor| monitored.send_modify(|state| state.monitor = monitor));
+    let writer = StateWriter::new(state_sender.clone());
 
     let requested = main.block_on(async {
         let mut signals = TerminationSignals::install()?;
         tracing::info!("Crontray started");
-        let routes = started(handle, publish);
+        let routes = started(handle, writer);
         let lost = wait_for_exit(
             &mut signals,
             &mut requests,
@@ -587,6 +625,29 @@ mod tests {
             .expect("warning publication blocked");
         assert!(snapshot.warnings.is_empty());
         assert_eq!(state.snapshot().warnings, vec![warning]);
+    }
+
+    #[test]
+    fn ct_ntf_10_activation_opens_task() {
+        use crate::{notifications::Target, scheduler::models::tests::task};
+
+        struct Window(Mutex<Vec<View>>);
+        impl WindowHost for Window {
+            fn open(&self, view: View) {
+                lock(&self.0).push(view);
+            }
+        }
+        let window = Arc::new(Window(Mutex::default()));
+        let routes = Routes {
+            window: Some(window.clone()),
+            ..Routes::default()
+        };
+        let backup = task("backup").id;
+
+        let exits = routes.route(Target::Task(backup.clone()).into());
+
+        assert!(!exits);
+        assert_eq!(*lock(&window.0), [View::Task(backup)]);
     }
 
     #[test]

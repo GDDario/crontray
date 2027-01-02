@@ -13,7 +13,7 @@ use std::{
 use gtk4::glib;
 use tokio::sync::mpsc;
 
-use super::WindowHost;
+use super::{View, WindowHost};
 use crate::app::{
     events::{AppCommand, Page},
     lifecycle::StateReceiver,
@@ -28,7 +28,7 @@ pub struct GtkHost {
     state: StateReceiver,
     commands: mpsc::Sender<AppCommand>,
     /// To the thread of the toolkit, once there is one.
-    requests: Mutex<Option<mpsc::UnboundedSender<Option<Page>>>>,
+    requests: Mutex<Option<mpsc::UnboundedSender<View>>>,
 }
 
 impl GtkHost {
@@ -42,17 +42,17 @@ impl GtkHost {
 }
 
 impl WindowHost for GtkHost {
-    fn open(&self, page: Option<Page>) {
+    fn open(&self, view: View) {
         let mut requests = self.requests.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(thread) = &*requests
-            && thread.send(page).is_ok()
+            && thread.send(view.clone()).is_ok()
         {
             return;
         }
 
         let (sender, received) = mpsc::unbounded_channel();
         // The receiver is held here, so this cannot fail.
-        let _ = sender.send(page);
+        let _ = sender.send(view);
         let (state, commands) = (self.state.clone(), self.commands.clone());
         let started = thread::Builder::new()
             .name("window".into())
@@ -67,7 +67,7 @@ impl WindowHost for GtkHost {
 /// Runs the toolkit until the process ends. It cannot be started twice, so it
 /// stays when the window is closed.
 fn run(
-    mut requests: mpsc::UnboundedReceiver<Option<Page>>,
+    mut requests: mpsc::UnboundedReceiver<View>,
     mut state: StateReceiver,
     commands: mpsc::Sender<AppCommand>,
 ) {
@@ -83,16 +83,19 @@ fn run(
         loop {
             tokio::select! {
                 request = requests.recv() => {
-                    let Some(page) = request else { break };
+                    let Some(view) = request else { break };
                     let open = match window.take().filter(MainWindow::is_open) {
                         Some(open) => {
-                            open.present(page);
+                            open.present(&view);
                             open
                         }
                         None => {
                             let new = MainWindow::new(commands.clone());
                             new.show(&state.snapshot());
-                            new.present(page.or(Some(FIRST_PAGE)));
+                            new.present(match &view {
+                                View::Last => &View::Page(FIRST_PAGE),
+                                other => other,
+                            });
                             new
                         }
                     };

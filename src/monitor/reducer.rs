@@ -9,24 +9,24 @@ use std::{
 
 use super::{
     events::{
-        ChangedAspect, ExecutionObservation, SchedulerEvent, Step, TaskChange, TaskChangeKind,
+        Candidate, ChangedAspect, ExecutionObservation, START_TOLERANCE, SchedulerEvent, Step,
+        TaskChange, TaskChangeKind,
     },
     state::{KEPT_EXECUTIONS, MonitorState, TaskEntry},
 };
 use crate::{
     core::{clock::UtcTimestamp, ids::IdGenerator},
     scheduler::{
-        capabilities::Discovery,
+        capabilities::{Discovery, ProviderHealth},
         models::{
-            Attribution, Availability, ExecutionId, ExecutionResult, ExecutionSubject,
-            ScheduledTask, SchedulerKind, TaskExecution, TaskId,
+            Attribution, Availability, Ending, ExecutionId, ExecutionResult, ExecutionSubject,
+            Origin, RunKey, ScheduledTask, SchedulerKind, SchedulerVerdict, TaskExecution, TaskId,
         },
     },
 };
 
-/// Evidence of one run from sources that do not identify it differs by no more
-/// than this in the start time.
-const START_TOLERANCE: Duration = Duration::from_secs(2);
+/// What ended longer ago than this is history, whoever reports it.
+const NEWS: Duration = Duration::from_secs(5 * 60);
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum EngineInput {
@@ -41,6 +41,8 @@ pub enum Effect {
     /// An execution is new, or more is known about it.
     RecordExecution(Box<TaskExecution>),
     RecordTaskChange(TaskChange),
+    /// A problem that has just happened.
+    Notify(Candidate),
     /// Something that is shown has changed.
     Publish,
 }
@@ -58,14 +60,12 @@ pub fn reduce(
             resync(&mut next, kind, discovery, now)
         }
         EngineInput::Scheduler(SchedulerEvent::CapabilitiesChanged(kind, capabilities)) => {
-            let provider = next.providers.entry(kind).or_default();
-            provider.health = Some(capabilities.health());
-            provider.capabilities = Some(capabilities);
-            Vec::new()
+            let health = capabilities.health();
+            next.providers.entry(kind).or_default().capabilities = Some(capabilities);
+            set_health(&mut next, kind, health)
         }
         EngineInput::Scheduler(SchedulerEvent::HealthChanged(kind, health)) => {
-            next.providers.entry(kind).or_default().health = Some(health);
-            Vec::new()
+            set_health(&mut next, kind, health)
         }
         EngineInput::Scheduler(SchedulerEvent::Observation(observation)) => {
             observe(&mut next, observation, now, ids)
@@ -80,6 +80,28 @@ pub fn reduce(
     }
 
     (next, effects)
+}
+
+/// An integration that never worked is a limitation, not news.
+fn set_health(
+    state: &mut MonitorState,
+    kind: SchedulerKind,
+    health: ProviderHealth,
+) -> Vec<Effect> {
+    let fails = health.is_failure();
+    let before = state
+        .providers
+        .entry(kind)
+        .or_default()
+        .health
+        .replace(health);
+    let worked = before.is_some_and(|before| !before.is_failure());
+
+    if fails && worked {
+        vec![Effect::Notify(Candidate::Scheduler(kind))]
+    } else {
+        Vec::new()
+    }
 }
 
 /// Replaces the tasks of one scheduler, keeping what is known of their runs.
@@ -208,6 +230,8 @@ fn observe(
         return Vec::new();
     }
     run.last_seen = now;
+    let was_problem = found.is_some_and(|index| is_problem(&known[index]));
+    let news = !was_problem && entry.is_some() && is_news(&run, &observation, now);
 
     let executions = match entry {
         Some(entry) => &mut Arc::make_mut(entry).executions,
@@ -220,7 +244,29 @@ fn observe(
     executions.sort_by_key(|run| (run.order_time(), run.id));
     forget_oldest(executions);
 
-    vec![Effect::RecordExecution(Box::new(run))]
+    let run = Box::new(run);
+    let mut effects = vec![Effect::RecordExecution(run.clone())];
+    if news {
+        effects.push(Effect::Notify(Candidate::Run(run)));
+    }
+
+    effects
+}
+
+fn is_problem(run: &TaskExecution) -> bool {
+    matches!(
+        run.result(),
+        ExecutionResult::Failed(_) | ExecutionResult::Missed
+    )
+}
+
+/// Whether the run is a problem that has just happened. When the end is not
+/// reported, it was seen between two looks.
+fn is_news(run: &TaskExecution, observation: &ExecutionObservation, now: UtcTimestamp) -> bool {
+    let happened = run.finished_at.known().copied().or(run.noticed_at);
+    let recent = happened.is_none_or(|at| now.since(at).is_none_or(|ago| ago <= NEWS));
+
+    is_problem(run) && observation.origin == Origin::Live && recent
 }
 
 /// Whether the evidence is of `run`: by the scheduler's identity when both have
@@ -229,8 +275,12 @@ fn is_same_run(run: &TaskExecution, observation: &ExecutionObservation) -> bool 
     if run.task != observation.task {
         return false;
     }
-    if let (Some(one), Some(other)) = (&run.run, &observation.run) {
-        return one == other;
+    match (&run.run, &observation.run) {
+        // Two sources that each identify the run in their own way.
+        (Some(RunKey::Named(_)), Some(RunKey::LastRun(_)))
+        | (Some(RunKey::LastRun(_)), Some(RunKey::Named(_))) => {}
+        (Some(one), Some(other)) => return one == other,
+        _ => {}
     }
 
     let start = run.started_at.known().or(run.triggered_at.known());
@@ -253,7 +303,7 @@ fn is_same_run(run: &TaskExecution, observation: &ExecutionObservation) -> bool 
             started_at: None,
             ending,
         } => run.is_in_progress() || (run.finished_at == ending.at && ending.at.known().is_some()),
-        Step::Missed { expected_at } => {
+        Step::Missed { expected_at, .. } => {
             run.result() == ExecutionResult::Missed
                 && expected_at.known().is_some()
                 && run.triggered_at == *expected_at
@@ -277,20 +327,40 @@ fn apply(run: &mut TaskExecution, observation: &ExecutionObservation) {
             {
                 run.start(*at);
             }
-            run.finish(ending.clone());
+            finish(run, ending);
         }
-        Step::Missed { expected_at } => run.miss(expected_at.clone()),
+        Step::Missed {
+            expected_at,
+            noticed_at,
+        } => run.miss(expected_at.clone(), *noticed_at),
         Step::Skipped { at, reason } => {
             run.trigger(*at);
             run.skip(*reason);
         }
     }
-    if run.run.is_none() {
+    // The identity that the scheduler gave is the better one.
+    if matches!(run.run, None | Some(RunKey::LastRun(_))) && observation.run.is_some() {
         run.run.clone_from(&observation.run);
     }
     if !run.evidence.contains(&observation.evidence) {
         run.evidence.push(observation.evidence);
     }
+}
+
+/// Ends the run, without giving up what a better source said before.
+fn finish(run: &mut TaskExecution, ending: &Ending) {
+    let verdict = ending.scheduler_result.known().map(|result| result.verdict);
+    let says_nothing =
+        ending.exit.known().is_none() && matches!(verdict, None | Some(SchedulerVerdict::Unclear));
+    if says_nothing && !run.is_in_progress() {
+        return;
+    }
+
+    let mut ending = ending.clone();
+    if ending.at.known().is_none() && run.finished_at.known().is_some() {
+        ending.at.clone_from(&run.finished_at);
+    }
+    run.finish(ending);
 }
 
 fn forget_oldest(executions: &mut Vec<TaskExecution>) {
@@ -325,8 +395,8 @@ mod tests {
     use crate::{
         core::ids::SequentialIdGenerator,
         scheduler::models::{
-            AttentionReason, EnabledState, EvidenceRef, ExitStatus, FailureReason, Origin, RunKey,
-            Schedule, SchedulerVerdict, SensitiveText, SkipReason, TaskStatus,
+            AttentionReason, EnabledState, EvidenceRef, ExitStatus, FailureReason, Schedule,
+            SensitiveText, SkipReason, TaskStatus, Unavailable,
             tests::{ending, instant, task},
         },
     };
@@ -408,6 +478,39 @@ mod tests {
             view.unwrap().status
         }
 
+        fn candidates(&self) -> Vec<&Candidate> {
+            self.effects
+                .iter()
+                .filter_map(|effect| match effect {
+                    Effect::Notify(candidate) => Some(candidate),
+                    _ => None,
+                })
+                .collect()
+        }
+
+        /// Evidence that Task Scheduler keeps of the last run.
+        fn last_run(&mut self, at: &str, verdict: SchedulerVerdict) {
+            let at = instant(at);
+            let step = Step::Finished {
+                started_at: Some(at),
+                ending: Ending {
+                    at: Availability::not_provided(),
+                    ..ending("2026-03-01T02:00:00Z", None, Some(verdict))
+                },
+            };
+            let observation = ExecutionObservation {
+                scheduler: SchedulerKind::Mock,
+                task: Attribution::Exact(task("backup").id),
+                run: Some(RunKey::LastRun(at)),
+                step,
+                evidence: EvidenceRef::LastRunRecord,
+                origin: Origin::Live,
+            };
+            self.input(EngineInput::Scheduler(SchedulerEvent::Observation(
+                observation,
+            )));
+        }
+
         fn changes(&self) -> Vec<&TaskChangeKind> {
             self.effects
                 .iter()
@@ -485,6 +588,101 @@ mod tests {
     }
 
     #[test]
+    fn a_run_seen_by_two_sources_is_one() {
+        let mut script = Script::backup();
+        // The last run is kept in whole seconds.
+        script.last_run("2026-03-01T02:00:01Z", SchedulerVerdict::Success);
+        script.started(Some("a"), "2026-03-01T02:00:01.7Z");
+        script.finished(Some("a"), "2026-03-01T02:03:00Z", ERROR);
+        // Of the same run, and it says less.
+        script.last_run("2026-03-01T02:00:01Z", SchedulerVerdict::Unclear);
+
+        let [run] = script.executions() else {
+            panic!("one execution expected");
+        };
+        assert_eq!(run.run, Some(RunKey::Named("a".into())));
+        let end = instant("2026-03-01T02:03:00Z");
+        assert_eq!(run.finished_at, Availability::Known(end));
+        let failed = ExecutionResult::Failed(FailureReason::NonZeroExit);
+        assert_eq!(run.result(), failed);
+
+        // A clear result without the time of the end corrects only the result.
+        script.last_run("2026-03-01T02:00:01Z", SchedulerVerdict::Stopped);
+        let run = &script.executions()[0];
+        assert_eq!(run.finished_at, Availability::Known(end));
+        assert_eq!(run.result(), ExecutionResult::Stopped);
+    }
+
+    #[test]
+    fn ct_mon_23_live_notification_candidates() {
+        let run = |script: &Script| match script.candidates()[..] {
+            [Candidate::Run(run)] => (**run).clone(),
+            ref other => panic!("one run expected: {other:?}"),
+        };
+        let end = "2026-03-01T02:59:57Z";
+
+        let mut script = Script::backup();
+        script.finished(Some("a"), end, ERROR);
+        let failed = ExecutionResult::Failed(FailureReason::NonZeroExit);
+        assert_eq!(run(&script).result(), failed);
+        // More about the same failure is not another one.
+        script.started(Some("a"), "2026-03-01T02:59:50Z");
+        assert!(script.candidates().is_empty());
+
+        let mut script = Script::backup();
+        script.finished(None, end, Some(ExitStatus::Signal(9)));
+        assert!(run(&script).is_unexpected_termination());
+
+        let mut script = Script::backup();
+        let missed = Step::Missed {
+            expected_at: Availability::not_provided(),
+            noticed_at: Some(instant(end)),
+        };
+        script.observe(None, missed);
+        assert_eq!(run(&script).result(), ExecutionResult::Missed);
+
+        let mut script = Script::backup();
+        let kind = SchedulerKind::Mock;
+        let mut health = |health| {
+            let event = SchedulerEvent::HealthChanged(kind, health);
+            script.input(EngineInput::Scheduler(event));
+            script.candidates().into_iter().cloned().collect::<Vec<_>>()
+        };
+        let broken = ProviderHealth::Unavailable(Unavailable::NotProvided);
+        assert_eq!(health(broken.clone()), [], "it never worked");
+        assert_eq!(health(ProviderHealth::Active), []);
+        assert_eq!(health(broken.clone()), [Candidate::Scheduler(kind)]);
+        assert_eq!(health(broken), [], "nothing new");
+    }
+
+    #[test]
+    fn ct_mon_24_backfill_no_candidates() {
+        let mut script = Script::backup();
+        // Three hours old, whatever the source says of it.
+        script.now = instant("2026-03-01T05:03:00Z");
+        script.finished(Some("a"), "2026-03-01T02:03:00Z", ERROR);
+        assert!(script.candidates().is_empty());
+
+        let observation = ExecutionObservation {
+            scheduler: SchedulerKind::Mock,
+            task: Attribution::Exact(task("backup").id),
+            run: None,
+            step: Step::Finished {
+                started_at: None,
+                ending: ending("2026-03-01T05:02:00Z", ERROR, None),
+            },
+            evidence: EvidenceRef::Script(9),
+            origin: Origin::Backfilled,
+        };
+        script.input(EngineInput::Scheduler(SchedulerEvent::Observation(
+            observation,
+        )));
+
+        assert!(script.candidates().is_empty());
+        assert_eq!(script.executions().len(), 2);
+    }
+
+    #[test]
     fn duplicate_evidence_changes_nothing() {
         let mut script = Script::backup();
         script.finished(Some("a"), "2026-03-01T02:03:00Z", OK);
@@ -501,7 +699,14 @@ mod tests {
     fn ct_mon_10_scheduler_reported_miss() {
         let mut script = Script::backup();
         let expected_at = Availability::Known(instant("2026-03-01T02:00:00Z"));
-        script.observe(None, Step::Missed { expected_at });
+        let noticed_at = None;
+        script.observe(
+            None,
+            Step::Missed {
+                expected_at,
+                noticed_at,
+            },
+        );
 
         assert_eq!(script.executions()[0].result(), ExecutionResult::Missed);
         let missed = TaskStatus::Attention(AttentionReason::MissedRun);
@@ -513,7 +718,14 @@ mod tests {
         let mut script = Script::backup();
         for _ in 0..2 {
             let expected_at = Availability::not_provided();
-            script.observe(None, Step::Missed { expected_at });
+            let noticed_at = None;
+            script.observe(
+                None,
+                Step::Missed {
+                    expected_at,
+                    noticed_at,
+                },
+            );
         }
 
         assert_eq!(script.executions().len(), 2);

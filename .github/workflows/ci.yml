@@ -48,12 +48,30 @@ jobs:
           Invoke-WebRequest $env:GTK_URL -OutFile $zip
           if ((Get-FileHash $zip).Hash -ne $env:GTK_SHA256) { throw 'unexpected GTK archive' }
           Expand-Archive $zip $gtk
+          "GTK_ROOT=$gtk" >> $env:GITHUB_ENV
           "PKG_CONFIG_PATH=$gtk\lib\pkgconfig" >> $env:GITHUB_ENV
           "$gtk\bin" >> $env:GITHUB_PATH
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked --all-features
-      # They only read what Task Scheduler has.
+      # The runner is an administrator and is thrown away, so the test that turns
+      # on task history and runs tasks may do so.
       - run: cargo test --locked --all-features -- --ignored
+        env:
+          CRONTRAY_TEST_CHANGES_SYSTEM: 1
+      - run: cargo build --locked --release
+      - name: Build the setup program
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          packaging/windows/package.ps1 -Program target/release/crontray.exe -Gtk $env:GTK_ROOT -Output dist -Compiler $compiler
+      - name: Try the setup program
+        shell: pwsh
+        run: packaging/windows/test-setup.ps1 -Setup (Get-Item dist/*-setup.exe).FullName
+      - uses: actions/upload-artifact@v7
+        with:
+          name: crontray-windows-setup
+          path: dist/*-setup.exe
+          if-no-files-found: error
 
   # The oldest Rust that Cargo.toml promises.
   minimum-rust:

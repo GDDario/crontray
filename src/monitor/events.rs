@@ -1,6 +1,6 @@
 //! What scheduler integrations report, in one form for all of them.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, time::Duration};
 
 use crate::{
     core::clock::UtcTimestamp,
@@ -8,10 +8,14 @@ use crate::{
         capabilities::{Discovery, ProviderCapabilities, ProviderHealth},
         models::{
             Attribution, Availability, Ending, EvidenceRef, Origin, RunKey, SchedulerKind,
-            SkipReason, TaskId,
+            SkipReason, TaskExecution, TaskId,
         },
     },
 };
+
+/// Evidence of one run from sources that do not identify it differs by no more
+/// than this in the start time.
+pub const START_TOLERANCE: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SchedulerEvent {
@@ -51,11 +55,23 @@ pub enum Step {
     },
     Missed {
         expected_at: Availability<UtcTimestamp>,
+        /// When the scheduler noticed it, if it says so.
+        noticed_at: Option<UtcTimestamp>,
     },
     Skipped {
         at: UtcTimestamp,
         reason: SkipReason,
     },
+}
+
+/// Something the user may want to be told of at once. Only what was seen to
+/// happen becomes one, never what was read about later.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Candidate {
+    /// A run that failed or was missed.
+    Run(Box<TaskExecution>),
+    /// An integration that worked and does not any more.
+    Scheduler(SchedulerKind),
 }
 
 /// A difference between two discoveries.

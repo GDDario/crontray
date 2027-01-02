@@ -9,7 +9,7 @@ benches/                          # Criterion: discovery, reducer, history resto
 tools/perf/                       # synthetic scheduler (MockProvider-based, feature "mock-provider") + measurement script
 fuzz/                             # cargo-fuzz targets per parser
 packaging/linux/{deb,rpm}/        # cargo-deb / cargo-generate-rpm metadata, desktop file, icons
-packaging/windows/                # WiX source (per-user install, AUMID shortcut)
+packaging/windows/                # Inno Setup script, packaging script, test of the setup program (built with Feature 14)
 .github/workflows/release.yml
 docs/guides/{installation,building,architecture,capabilities,permissions,troubleshooting,development}.md
 LICENSE                           # MIT
@@ -26,7 +26,7 @@ None.
 Release signing secrets (Windows code signing) live only in CI secrets; never in the repository.
 
 ## Dependencies
-Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`, `cargo-cyclonedx`, `cargo-deny`, Criterion (dev).
+Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, Inno Setup, `cargo-fuzz`, `cargo-cyclonedx`, `cargo-deny`, Criterion (dev).
 
 ## Testing strategy
 - `tools/perf` produces a JSON report compared to budgets (CT-REL-01, 02).
@@ -68,7 +68,7 @@ Tooling only (not linked): `cargo-deb`, `cargo-generate-rpm`, WiX, `cargo-fuzz`,
 - [ ] Verify on Debian 13, Ubuntu 24.04, Fedora 43
 
 ### Task 4: Windows packaging
-**What to build:** Per-user MSI.
+**What to build:** The setup program. Built with Feature 14 (its Task 9), with Inno Setup instead of an MSI: one program that offers both an installation for the current user and one as administrator needs no second package, and can offer task history (REQ-WIN-018). Open here: signing and the icon of the program file.
 **Files likely affected:** `packaging/windows/*`
 **Contract scenarios:** CT-REL-05, CT-REL-07
 **Dependencies:** Feature 14

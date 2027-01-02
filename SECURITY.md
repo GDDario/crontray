@@ -19,12 +19,13 @@ advisory is published with credit unless you prefer to remain anonymous.
 
 - Crontray only **reads**: it never runs, edits, enables, disables, or deletes
   scheduled tasks.
-- It runs as your normal user and never asks for or acquires elevated
-  privileges. When something is hidden by permissions, it tells you what and
-  why instead.
+- It runs as your normal user. When something is hidden by permissions, it
+  tells you what and why instead of asking for more rights. The one exception is
+  on Windows: if you choose to turn on task history, Windows runs its own event
+  log tool as administrator. Crontray itself is never elevated.
 - Command lines are hidden by default and never written to its history log;
   environment variable values are never read into its state or stored.
 - Its own data (history log, settings, diagnostic log) is kept in the owner-only
   directory `~/.crontray/`.
 
-Details: `docs/spec/project/threat-model.md` and ADR 0005.
+Details: `docs/spec/project/threat-model.md` and ADRs 0005 and 0008.

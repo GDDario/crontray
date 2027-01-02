@@ -55,17 +55,17 @@ Feature: Windows Task Scheduler support
     Then one execution of "\Backup" exists with start 02:30:00Z, end 02:31:10Z, and result confirmed success
 
   @CT-WIN-06 @req:REQ-WIN-004 @contract @windows
-  Scenario: Event history is backfilled from the saved bookmark
-    Given the saved bookmark points before two completed runs of "\Backup"
+  Scenario: Event history from before the start is backfilled
+    Given the channel holds two completed runs of "\Backup" from before Crontray started
     When Crontray starts
-    Then both runs are in history as backfill
+    Then both runs are known as backfill
     And no notification is shown for them
 
   @CT-WIN-07 @req:REQ-WIN-005 @contract @windows
   Scenario: Disabled task history is disclosed and the fallback is declared
     Given the operational event channel is disabled
     When Crontray starts
-    Then the dashboard says task history is disabled, that only the last run and result are visible, and that an administrator can enable it
+    Then the dashboard says task history is disabled, that only the last run and result are visible, and that an administrator can turn it on from the tray menu
     And the capability report declares runs as polled every 30 seconds
 
   @CT-WIN-08 @req:REQ-WIN-006 @contract @windows
@@ -107,6 +107,8 @@ Feature: Windows Task Scheduler support
     When the user enables start at login
     Then a run entry for Crontray exists for the current user only
     And no machine-wide startup setting was changed
+    And turning it off removes that entry
+    And an entry of that name that starts another program is left as it is
 
   @CT-WIN-14 @req:REQ-WIN-012 @unit
   Scenario: Definition XML and credentials are not kept
@@ -142,6 +144,82 @@ Feature: Windows Task Scheduler support
     Given Crontray is running
     When the user chooses Exit
     Then the process ends with status 0 within 3 seconds
+
+  @CT-WIN-19 @req:REQ-WIN-016 @unit
+  Scenario Outline: The menu offers task history only while it is off
+    Given task history is <state>
+    When the tray menu is opened
+    Then an entry to turn on task history is <offered>
+
+    Examples:
+      | state | offered     |
+      | off   | there       |
+      | on    | not there   |
+
+  @CT-WIN-20 @req:REQ-WIN-016 @contract @windows
+  Scenario: Task history that was turned on is used without a restart
+    Given Crontray checks runs every 30 seconds because task history is off
+    When the user turns task history on from the tray menu
+    Then the capability report declares runs as observed when they happen
+    And the menu no longer offers it
+
+  @CT-WIN-21 @req:REQ-WIN-016 @contract
+  Scenario Outline: Not turning it on
+    When the user chooses to turn on task history and <event>
+    Then <outcome>
+    And monitoring goes on as before
+
+    Examples:
+      | event                                | outcome                                            |
+      | declines the prompt of Windows       | nothing is shown                                   |
+      | the tool of Windows reports an error | a notification says that it could not be turned on |
+
+  @CT-WIN-22 @req:REQ-WIN-017 @contract
+  Scenario Outline: Started as administrator
+    Given task history is <state>
+    When Crontray starts <rights>
+    Then task history is turned on before the first look: <turned on>
+
+    Examples:
+      | state | rights                       | turned on |
+      | off   | with administrator rights    | yes       |
+      | off   | without administrator rights | no        |
+      | on    | with administrator rights    | no        |
+
+  @CT-WIN-23 @req:REQ-WIN-018 @manual @windows
+  Scenario Outline: The setup program offers both ways to install
+    Given a user who starts the setup program
+    When the user installs <for whom>
+    Then <rights>
+    And the option to turn on task history is <preselected>
+    And removing Crontray keeps the user's settings
+
+    Examples:
+      | for whom              | rights                                       | preselected  |
+      | for the current user  | no administrator prompt appears              | not selected |
+      | for all users         | Windows asks for an administrator beforehand | selected     |
+
+  @CT-WIN-24 @req:REQ-WIN-019 @unit
+  Scenario Outline: The end of a run is told from its events
+    Given the channel reported the start of a run of "\Backup"
+    When the channel reports that <event>
+    Then the result of the run is <result>
+
+    Examples:
+      | event                                             | result                                |
+      | its action ended with exit code 3                 | failed with code 0x00000003           |
+      | its program could not be found                    | could not start: a file was not found |
+      | a user stopped it                                 | stopped                               |
+      | it was ended because it exceeded its time limit   | timed out                             |
+      | it completed, and no event tells its result       | result unknown                        |
+      | nothing more, and the task is not running any more | result unknown                       |
+
+  @CT-WIN-25 @req:REQ-WIN-019 @unit
+  Scenario: A launch while the task is still running is skipped
+    Given "\Backup" is running
+    When the channel reports that another launch was ignored because of that
+    Then a skipped execution of "\Backup" exists
+    And "\Backup" is still running
 ```
 
 ## Coverage
@@ -152,7 +230,7 @@ Feature: Windows Task Scheduler support
 | CT-WIN-03 | REQ-WIN-002 | unit | `ct_win_03_task_mapping` |
 | CT-WIN-04 | REQ-WIN-003 | unit | `ct_win_04_result_codes` |
 | CT-WIN-05 | REQ-WIN-004 | contract | `ct_win_05_event_runs` |
-| CT-WIN-06 | REQ-WIN-004 | contract | `ct_win_06_bookmark_backfill` |
+| CT-WIN-06 | REQ-WIN-004 | contract | `ct_win_06_history_backfilled` |
 | CT-WIN-07 | REQ-WIN-005 | contract | `ct_win_07_history_disabled_disclosed` |
 | CT-WIN-08 | REQ-WIN-006 | contract | `ct_win_08_fallback_execution` |
 | CT-WIN-09 | REQ-WIN-007 | contract | `ct_win_09_missed_runs` |
@@ -165,3 +243,10 @@ Feature: Windows Task Scheduler support
 | CT-WIN-16 | REQ-WIN-014 | contract | `ct_win_16_last_run_backfilled` |
 | CT-WIN-17 | REQ-WIN-015 | contract | `ct_win_17_second_launch_activates` |
 | CT-WIN-18 | REQ-WIN-015 | contract | `ct_win_18_exit_within_budget` |
+| CT-WIN-19 | REQ-WIN-016 | unit | `ct_win_19_history_offered_while_off` |
+| CT-WIN-20 | REQ-WIN-016 | contract | `ct_win_20_history_used_without_restart` |
+| CT-WIN-21 | REQ-WIN-016 | contract | `ct_win_21_history_not_turned_on` |
+| CT-WIN-22 | REQ-WIN-017 | contract | `ct_win_22_started_as_administrator` |
+| CT-WIN-23 | REQ-WIN-018 | manual | manual: Windows 11 |
+| CT-WIN-24 | REQ-WIN-019 | unit | `ct_win_24_endings` |
+| CT-WIN-25 | REQ-WIN-019 | unit | `ct_win_25_ignored_launch_skipped` |

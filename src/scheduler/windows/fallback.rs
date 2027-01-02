@@ -48,7 +48,10 @@ pub fn new_evidence(previous: &Look, current: &Look) -> Vec<ExecutionObservation
             let expected_at = Availability::not_provided();
             found.push(observation(
                 task,
-                Step::Missed { expected_at },
+                Step::Missed {
+                    expected_at,
+                    noticed_at: None,
+                },
                 None,
                 Origin::Live,
             ));

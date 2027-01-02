@@ -1,0 +1,13 @@
+Crontray for Windows comes with GTK and the libraries it needs, unchanged, as
+built by the gvsbuild project:
+
+    https://github.com/wingtk/gvsbuild
+
+Their licenses are in the folders next to this file. Several of them, such as
+GTK, GLib, Pango and cairo, are under the GNU Lesser General Public License.
+You may replace any of these libraries in the folder of Crontray by your own
+build of it. Their source code is listed by the gvsbuild project and available
+from each of the projects.
+
+vcruntime140.dll and vcruntime140_1.dll are part of the Microsoft Visual C++
+Redistributable.

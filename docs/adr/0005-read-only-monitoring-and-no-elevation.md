@@ -16,6 +16,8 @@ system tools (`crontab -l` for one's own crontab on Debian).
   disables, triggers, or deletes a task. Administrative operations are a
   future, separately specified feature with its own module
   (`admin/`), confirmation flow, and threat-model update.
+- (Amended by ADR 0008: turning on the task history of Windows, when the user
+  asks for it, is the one exception.)
 - No privilege elevation in release 1 (no `pkexec`, `sudo`, polkit actions,
   UAC prompts, or helper tools). When elevation would reveal more, Crontray
   explains what is hidden and the concrete OS-level way to grant read access

@@ -14,9 +14,9 @@ StatusNotifierItem, not one desktop. XFCE is only the initial development and
 manual-test environment; support for each further desktop is added and verified
 incrementally (backlog `DEF-06`). Do not design for XFCE-specific behavior.
 
-**Status: Feature 1 (application foundation) is implemented, and part of
-Feature 14 (Windows), with the shared parts it needs from Features 2, 5 and 6;
-their plans say what is missing.** Do not write
+**Status: Feature 1 (application foundation) and Feature 14 (Windows) are
+implemented, with the shared parts that Windows needs from Features 2, 5, 6
+and 11; their plans say what is missing.** Do not write
 code for a feature until its `spec.md`, `plan.md` and `contract.md` exist and
 its HIGH-impact assumptions are answered.
 
@@ -146,7 +146,8 @@ For bug fixes:
   unavailable values carry a reason (`Availability<T>`), never `0`/empty/`false`;
   degraded monitoring is always shown to the user.
 - **Read-only, unprivileged** (ADR 0005): never execute scheduled commands;
-  never elevate; never modify tasks. Helper binaries only from the allow-list,
+  never elevate, except for the one action of ADR 0008, whose code is only in
+  `src/admin/`; never modify tasks. Helper binaries only from the allow-list,
   absolute path, fixed args, no shell.
 - **Sensitive data**: commands/arguments are `SensitiveText` (redacted
   `Debug`/`Display`); env values never stored; commands never written to

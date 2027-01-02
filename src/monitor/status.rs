@@ -293,7 +293,7 @@ pub(crate) mod tests {
 
         fn missed(&mut self) {
             let (at, mut run) = self.next();
-            run.miss(Availability::Known(instant(&at)));
+            run.miss(Availability::Known(instant(&at)), None);
             self.entry.executions.push(run);
         }
 

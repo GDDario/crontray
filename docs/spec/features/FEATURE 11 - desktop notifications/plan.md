@@ -3,6 +3,8 @@
 ## Required context
 Constitution §8; `threat-model.md` (notification spam, markup injection); Features 6, 9, 10.
 
+**Built with Feature 14 on 2027-01-01:** the policy, the content, and the service, which Windows uses; its adapter is `src/notifications/windows.rs`. The Linux adapter stays open here. Differences to what this plan said at first: the texts are made in `src/app/notify.rs`, because the domain may not use the words of `src/ui/labels.rs`; markup is escaped by the adapter, because only it knows whether the system reads markup; muting a task and the settings page wait for Features 9 and 13.
+
 ## Architecture impact
 ```text
 src/notifications/mod.rs     # NotificationPolicy (pure), Notifier port, NotificationService (applies policy, owns ledger)
@@ -44,18 +46,18 @@ None new (zbus).
 **Files likely affected:** `src/notifications/mod.rs`
 **Contract scenarios:** CT-NTF-02, CT-NTF-03, CT-NTF-04, CT-NTF-05, CT-NTF-06, CT-NTF-12
 **Dependencies:** Feature 6
-- [ ] Write failing tests
-- [ ] Implement
-- [ ] Refactor
+- [x] Write failing tests
+- [x] Implement
+- [x] Refactor
 
 ### Task 2: Content and plain text
 **What to build:** Notification builder from `NotificationFacts`, explanations, escaping.
 **Files likely affected:** `src/notifications/mod.rs`
 **Contract scenarios:** CT-NTF-07, CT-NTF-08, CT-NTF-09
 **Dependencies:** Task 1, Feature 10 (explanations)
-- [ ] Write failing tests
-- [ ] Implement
-- [ ] Refactor
+- [x] Write failing tests
+- [x] Implement
+- [x] Refactor
 
 ### Task 3: Linux notifier and service
 **What to build:** zbus adapter, activation handling, unavailability and retry, wiring in the composition root.

@@ -7,8 +7,11 @@ use std::{
 
 use super::status::{MonitorFlags, OverallStatus, task_status};
 use crate::scheduler::{
-    capabilities::{ProviderCapabilities, ProviderHealth, Restriction},
-    models::{Attribution, ExecutionId, ScheduledTask, SchedulerKind, TaskExecution, TaskId},
+    capabilities::{ProviderCapabilities, ProviderHealth, Restriction, Support},
+    models::{
+        Attribution, ExecutionId, Remedy, ScheduledTask, SchedulerKind, TaskExecution, TaskId,
+        Unavailable,
+    },
 };
 
 /// How many concluded executions of a task are kept in memory.
@@ -112,6 +115,25 @@ pub struct MonitorSnapshot {
     pub providers: BTreeMap<SchedulerKind, ProviderState>,
     /// A full resynchronization that the user asked for is running.
     pub refreshing: bool,
+}
+
+impl MonitorSnapshot {
+    /// Whether an integration could observe more with `remedy`.
+    pub fn offers(&self, remedy: Remedy) -> bool {
+        let capabilities = self
+            .providers
+            .values()
+            .filter_map(|one| one.capabilities.as_ref());
+        capabilities
+            .flat_map(ProviderCapabilities::iter)
+            .any(|(_, support)| {
+                matches!(
+                    support,
+                    Support::Unavailable(Unavailable::PermissionRequired { hint: Some(hint) })
+                        if hint.remedy == Some(remedy)
+                )
+            })
+    }
 }
 
 impl Default for MonitorSnapshot {

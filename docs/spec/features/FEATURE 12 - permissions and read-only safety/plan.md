@@ -36,7 +36,7 @@ None new (`syn` already a dev-dependency for guards).
 - Static guards (unit level, run in every `cargo test`):
   - `no_process_spawn`: fails if `std::process::Command`, `tokio::process::Command`, `libc::exec*`, `posix_spawn`, or `ShellExecute*` appear outside `src/core/command.rs`.
   - `read_only_guard`: fails if `OpenOptions` with `write/append/create/truncate` appears in `src/scheduler/`; fails if a D-Bus/COM method outside the allow-list is referenced in adapters.
-  - `no_elevation`: fails if `pkexec`, `sudo`, `runas`, `AuthorizationExecuteWithPrivileges`, `ShellExecute` with "runas", or polkit `CheckAuthorization` appear anywhere.
+  - `no_elevation`: fails if `pkexec`, `sudo`, `runas`, `AuthorizationExecuteWithPrivileges`, `ShellExecute` with "runas", or polkit `CheckAuthorization` appear anywhere but in `src/admin/` (ADR 0008). Delivered with Feature 14 as `ct_prm_04_no_elevation_guard` in `tests/architecture.rs`.
 - Unit: `CommandRunner` with test binaries in a temp dir (timeout, output cap, env cleared, symlink resolution).
 - Contract: permission report from MockProvider capabilities; access re-check on refresh with a fake file system flipping permissions.
 

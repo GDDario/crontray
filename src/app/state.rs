@@ -10,6 +10,11 @@ pub struct AppState {
     pub warnings: Vec<AppWarning>,
     /// The scheduled tasks and how they are doing.
     pub monitor: MonitorSnapshot,
+    /// Whether Crontray starts when the user signs in. `None` where that cannot
+    /// be chosen.
+    pub start_at_login: Option<bool>,
+    /// The last notification could not be shown.
+    pub notifications_fail: bool,
 }
 
 /// One problem with Crontray's own files or configuration.

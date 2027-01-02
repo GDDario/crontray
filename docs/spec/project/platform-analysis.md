@@ -230,26 +230,44 @@ crate.
 
 ### 3.2 Event log: Microsoft-Windows-TaskScheduler/Operational
 
-* Event-driven via `EvtSubscribe` (wevtapi) with `EvtQuery` for back-fill and
-  bookmarks for resumption.
-* Relevant event IDs **[VERIFY each]**: 100 task started, 102 task
-  completed, 101 start failed, 103 action start failed, 106 task registered,
-  107 triggered on schedule, 110 triggered by user, 111 terminated, 129
-  task process created, 140 task updated, 141 task deleted, 142 task
-  disabled, 200 action started, 201 action completed (with result code), 202
-  action failed, 322 launch request ignored (instance already running), 153
-  missed (computer off) — semantics to be confirmed.
+* Event-driven via `EvtSubscribe` (wevtapi), which also gives the events from
+  before; the last record number is where to go on.
+* Events of a run, as recorded on Windows Server 2025 on 2027-01-01. The
+  instance is in `InstanceId`, or `TaskInstanceId` for 200–203, 322 and
+  327–330; 101 and 153 name no instance.
+  * Success: 110 (triggered by a user; 107 on schedule, 117–125 by other
+    triggers), 100 started, 200 action started, 201 action completed with its
+    code, 102 completed. With several actions, the last code counts.
+  * The program does not exist: 110, 203 with the error, 101. No 100 or 102.
+  * Stopped by a user: 330, 201 with `0x800704C7`, 102, 111.
+  * Time limit: 201 with `0x800704C7`, 102, and only then 329.
+  * A launch ignored because the task runs: 110 of the new instance, then 322
+    with the instance that is **still running**. `LastRunTime` moves to the
+    ignored launch.
+  * Definitions: 106 registered, 140 updated, 141 deleted, 142 disabled.
+  * Not seen in the experiment, used as documented by Microsoft: 103, 111 alone,
+    153 missed, 202, 323, 327, 328.
+* **Codes in events are ambiguous.** An exit code `x` of 1 or more is reported as
+  `HRESULT_FROM_WIN32(x)`: exit code 3 and the error "path not found" are both
+  `0x80070003`. `LastTaskResult` keeps the original.
+* `LastRunTime` has whole seconds and is less than a second before event 100.
 * The channel is **disabled by default** on many installations ("History
   (disabled)" in Task Scheduler UI). Enabling it requires an administrator.
   Without it, only `LastRunTime` / `LastTaskResult` snapshots exist and short
   runs between polls are lost — Crontray MUST say so.
-* Read access for standard users **[VERIFY]**.
+* Read access for standard users: yes. The access list of the channel lets every
+  user who is signed in interactively read it (verified 2027-01-01). It is turned
+  on with `wevtutil set-log <channel> /enabled:true`.
+* Some fields, such as `ActionName` and `Path`, name programs. Crontray does not
+  read them.
 
 ### 3.3 Desktop integration
 
 * Tray: `Shell_NotifyIconW`; menu: `TrackPopupMenu`.
 * Notifications: WinRT toast (`ToastNotificationManager`), which requires an
-  AppUserModelID registered with a Start-menu shortcut (installer concern).
+  AppUserModelID. A program without a package registers its name under
+  `HKCU\Software\Classes\AppUserModelId` (verified 2027-01-01); the setup
+  program also gives it to the Start-menu shortcut.
 
 ---
 

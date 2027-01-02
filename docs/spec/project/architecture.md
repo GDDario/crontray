@@ -66,6 +66,9 @@ src/
 │   ├── instance.rs         # one Crontray per user: lock file, activation
 │   ├── lifecycle.rs        # runtime, background work, termination signals, shutdown
 │   ├── diagnostics.rs      # diagnostic log setup
+│   ├── autostart.rs        # start at login
+│   ├── options.rs          # what the user switches in the tray menu
+│   ├── notify.rs           # shows the problems that the policy lets through
 │   └── use_cases/          # one file per application operation
 ├── core/                   # shared kernel: clock and id ports, logging; never imports app
 │   ├── clock.rs            # clock port and providers
@@ -114,6 +117,9 @@ src/
 │   ├── writer.rs           # single owner task: append, pending queue, repair
 │   ├── index.rs            # in-memory history restored from the file
 │   └── compaction.rs       # retention + atomic rewrite
+├── admin/                  # the one elevated action, ADR 0008
+│   ├── mod.rs              # TaskHistorySwitch port
+│   └── windows.rs          # runs wevtutil.exe as administrator
 └── notifications/
     ├── mod.rs              # NotificationPolicy (pure: dedupe, rate limit, prefs)
     ├── linux.rs            # org.freedesktop.Notifications via zbus
@@ -296,9 +302,11 @@ are deliberately not used.
 
 `~` is `$HOME`; when `$HOME` is unset or empty, the home directory from the
 user account database is used. On Windows the home is the user profile folder.
-Crontray writes outside the Crontray directory in two cases only: the optional
+Crontray writes outside the Crontray directory in three cases only: the optional
 start-at-login entry, whose location is fixed by the desktop or OS (Feature 13,
-Feature 14), and a settings file that the user made a link, which is saved where
+Feature 14); on Windows, the name of Crontray for notifications
+(`HKCU\Software\Classes\AppUserModelId`), without which they are not shown; and
+a settings file that the user made a link, which is saved where
 the link leads (Feature 1).
 
 There is no database. Directories are created owner-only (0700 / owner ACL),

@@ -15,7 +15,7 @@ Performance measurement and budgets, soak and fuzz testing, release packaging an
 ## Requirements
 1. REQ-REL-001: A repeatable measurement MUST verify every budget in `architecture.md` §11 on the reference Linux machine with 500 synthetic tasks and 30 days of history, and the release MUST NOT ship when a budget is exceeded.
 2. REQ-REL-002: A 24-hour soak run with continuous synthetic task activity MUST show no resident-memory growth beyond 10 % after the first hour and no crash.
-4. REQ-REL-004: Release packages MUST be: Linux `.deb` and `.rpm` for x86_64 and aarch64, plus a portable tarball; Windows `.msi` for x86_64 that installs per-user without administrator rights and registers the notification identity.
+4. REQ-REL-004: Release packages MUST be: Linux `.deb` and `.rpm` for x86_64 and aarch64, plus a portable tarball; a Windows setup program for x86_64 that installs for the current user without administrator rights, or for all users as administrator, as the user chooses (REQ-WIN-018), and registers the notification identity.
 5. REQ-REL-005: The release pipeline MUST fail on known vulnerabilities, disallowed licenses, or unknown sources in dependencies, and MUST publish checksums and a software bill of materials for every artifact.
 6. REQ-REL-006: Each package MUST install the application icon, a desktop entry or start-menu entry, and no autostart entry unless the user enables it; uninstalling MUST remove installed files but MUST leave the user's history and settings unless the user removes them.
 8. REQ-REL-008: Every operating-system limitation recorded in `platform-analysis.md` MUST appear in the user documentation in plain words.

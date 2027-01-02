@@ -149,7 +149,10 @@ mod tests {
 
     #[test]
     fn ct_sch_12_capabilities_complete() {
-        let hint = AccessHint("join the systemd-journal group");
+        let hint = AccessHint {
+            text: "join the systemd-journal group",
+            remedy: None,
+        };
         let capabilities = ProviderCapabilities::declare([
             (Capability::Triggered, Support::Event),
             (Capability::ExitStatus, needs_permission(Some(hint))),

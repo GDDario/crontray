@@ -13,13 +13,49 @@ use super::{
     paths::{AppFile, OpenError, PrivateDirs, SettingsFile},
     state::{AppWarning, AppWarningKind, WarningSubject},
 };
-use crate::core::logging::LogLevel;
+use crate::{core::logging::LogLevel, notifications::Preferences};
 
 /// What the user can configure. A key missing from the file has its default.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
     pub log_level: LogLevel,
+    /// Not written, as nothing changes them yet: what the file says stays.
+    #[serde(skip_serializing)]
+    pub notifications: NotificationSettings,
+}
+
+/// The kinds of problems that the user is told of.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct NotificationSettings {
+    pub failure: bool,
+    pub unexpected_termination: bool,
+    pub missed_run: bool,
+    pub scheduler_error: bool,
+}
+
+impl Default for NotificationSettings {
+    fn default() -> Self {
+        Self {
+            failure: true,
+            unexpected_termination: true,
+            missed_run: true,
+            scheduler_error: true,
+        }
+    }
+}
+
+impl From<NotificationSettings> for Preferences {
+    fn from(settings: NotificationSettings) -> Self {
+        Self {
+            failure: settings.failure,
+            termination: settings.unexpected_termination,
+            missed: settings.missed_run,
+            scheduler: settings.scheduler_error,
+            ..Self::default()
+        }
+    }
 }
 
 /// Why the settings were not saved. The file is then as it was, except after a
@@ -233,7 +269,10 @@ mod tests {
     }
 
     fn level(log_level: LogLevel) -> Settings {
-        Settings { log_level }
+        Settings {
+            log_level,
+            ..Settings::default()
+        }
     }
 
     fn defaults_with(kind: AppWarningKind) -> (Settings, Vec<AppWarning>) {

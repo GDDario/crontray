@@ -29,8 +29,8 @@ use windows::{
             WindowsAndMessaging::{
                 AppendMenuW, CreateIconFromResourceEx, CreatePopupMenu, CreateWindowExW,
                 DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, DispatchMessageW,
-                GetMessageW, HICON, HMENU, KillTimer, LR_DEFAULTCOLOR, MF_GRAYED, MF_SEPARATOR,
-                MF_STRING, MSG, PostMessageW, PostQuitMessage, RegisterClassW,
+                GetMessageW, HICON, HMENU, KillTimer, LR_DEFAULTCOLOR, MF_CHECKED, MF_GRAYED,
+                MF_SEPARATOR, MF_STRING, MSG, PostMessageW, PostQuitMessage, RegisterClassW,
                 RegisterWindowMessageW, SM_CXSMICON, SMTO_NORMAL, SendMessageTimeoutW,
                 SetForegroundWindow, SetTimer, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON,
                 TrackPopupMenuEx, WINDOW_EX_STYLE, WM_APP, WM_CLOSE, WM_CONTEXTMENU, WM_DESTROY,
@@ -474,6 +474,11 @@ fn popup(model: &MenuModel) -> io::Result<Menu> {
                     let label = HSTRING::from(literal(label));
                     AppendMenuW(menu.0, MF_STRING, index + 1, &label)?;
                 }
+                MenuEntry::Check { label, checked, .. } => {
+                    let label = HSTRING::from(literal(label));
+                    let mark = if *checked { MF_CHECKED } else { MF_STRING };
+                    AppendMenuW(menu.0, MF_STRING | mark, index + 1, &label)?;
+                }
                 MenuEntry::Separator => {
                     AppendMenuW(menu.0, MF_SEPARATOR, 0, PCWSTR::null())?;
                 }
@@ -492,7 +497,9 @@ fn literal(text: &str) -> String {
 fn command_of(model: &MenuModel, chosen: i32) -> Option<AppCommand> {
     let index = usize::try_from(chosen).ok()?.checked_sub(1)?;
     match model.0.get(index)? {
-        MenuEntry::Action { command, .. } => Some(*command),
+        MenuEntry::Action { command, .. } | MenuEntry::Check { command, .. } => {
+            Some(command.clone())
+        }
         MenuEntry::Text(_) | MenuEntry::Separator => None,
     }
 }
@@ -500,7 +507,10 @@ fn command_of(model: &MenuModel, chosen: i32) -> Option<AppCommand> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{app::events::Page, monitor::state::MonitorSnapshot, tray::menu};
+    use crate::{
+        app::{events::Page, state::AppState},
+        tray::menu,
+    };
 
     #[test]
     fn a_long_tooltip_is_cut_between_characters() {
@@ -515,7 +525,7 @@ mod tests {
 
     #[test]
     fn the_chosen_entry_gives_its_command() {
-        let model = menu::build(&MonitorSnapshot::default(), &[Page::About]);
+        let model = menu::build(&AppState::default(), &[Page::About]);
         let exit = model.0.len() as i32;
 
         assert_eq!(command_of(&model, exit), Some(AppCommand::Exit));

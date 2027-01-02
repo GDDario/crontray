@@ -54,7 +54,7 @@ const CLOCK_CALLS: &[[&str; 2]] = &[
 ];
 
 /// Modules whose `linux` and `windows` children are adapters.
-const PLATFORM_PARENTS: &[&str] = &["scheduler", "notifications"];
+const PLATFORM_PARENTS: &[&str] = &["scheduler", "notifications", "admin"];
 const PLATFORMS: &[&str] = &["linux", "windows"];
 
 /// A path that a source file refers to.
@@ -159,6 +159,7 @@ fn is_adapter(file: &str) -> bool {
         || file.starts_with("scheduler/windows/")
         || file == "notifications/linux.rs"
         || file == "notifications/windows.rs"
+        || file == "admin/windows.rs"
 }
 
 fn is_history(file: &str) -> bool {
@@ -714,5 +715,74 @@ fn real_architecture() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut errors = Vec::new();
     scan(&root, &root, &mut errors);
+    assert!(errors.is_empty(), "{}", errors.join("\n"));
+}
+
+/// Ways to get more rights, in lower case.
+const ELEVATION: &[&str] = &[
+    "runas",
+    "shellexecute",
+    "requireadministrator",
+    "highestavailable",
+    "sudo",
+    "pkexec",
+    "seteuid",
+    "setuid",
+    "polkit",
+];
+
+/// The only place that may ask for an administrator (ADR 0008).
+const ADMIN: &str = "admin/";
+
+/// The lines of `source` that name a way to get more rights, outside comments.
+fn elevations(file: &str, source: &str) -> Vec<String> {
+    if file.starts_with(ADMIN) {
+        return Vec::new();
+    }
+    source
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| !line.trim_start().starts_with("//"))
+        .filter(|(_, line)| {
+            let line = line.to_lowercase();
+            ELEVATION.iter().any(|way| line.contains(way))
+        })
+        .map(|(number, _)| format!("{file}:{}: asks for more rights", number + 1))
+        .collect()
+}
+
+fn each_source(dir: &Path, root: &Path, visit: &mut dyn FnMut(&str, &str)) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            each_source(&path, root, visit);
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
+            let file = path.strip_prefix(root).unwrap().to_str().unwrap();
+            visit(
+                &file.replace('\\', "/"),
+                &fs::read_to_string(&path).unwrap(),
+            );
+        }
+    }
+}
+
+#[test]
+fn ct_prm_04_no_elevation_guard() {
+    let source = "fn f() {\n    Command::new(\"pkexec\");\n}";
+    let found = elevations("scheduler/linux/cron.rs", source);
+    assert_eq!(found, ["scheduler/linux/cron.rs:2: asks for more rights"]);
+    let elsewhere = elevations("app/options.rs", "ShellExecuteExW(&mut request)");
+    assert_eq!(elsewhere.len(), 1);
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut errors = Vec::new();
+    each_source(&root, &root, &mut |file, source| {
+        errors.extend(elevations(file, source));
+        // Only Windows' own tool, with arguments that cannot be changed.
+        if file == "admin/windows.rs" {
+            assert_eq!(source.matches("ShellExecuteExW(").count(), 1);
+            assert_eq!(source.matches("runas").count(), 1);
+        }
+    });
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }

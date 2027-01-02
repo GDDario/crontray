@@ -4,9 +4,9 @@
 
 Crontray watches the schedulers that already exist on your machine — cron, anacron and systemd timers on Linux, and Task Scheduler on Windows — regardless of who created the tasks. It lists every task it can see, follows their executions, keeps a history, and turns its tray icon green, yellow, red, or gray accordingly.
 
-Crontray is **not** a scheduler. It never runs, edits, enables, or deletes tasks, and it never asks for administrator rights. When the operating system hides something from an ordinary user, Crontray tells you what is hidden and why instead of guessing.
+Crontray is **not** a scheduler. It never runs, edits, enables, or deletes tasks, and it runs without administrator rights. When the operating system hides something from an ordinary user, Crontray tells you what is hidden and why instead of guessing. The only thing it ever offers to change is on Windows: turning on the task history that Windows keeps, which needs an administrator once.
 
-> **Status:** early development. On **Windows**, Crontray shows the tasks of Task Scheduler, checks their runs every 30 seconds, and has a tray icon, a menu, and a task list. It has no history, notifications, settings page, or start at login yet, and it forgets which failures you marked as seen when it exits. On **Linux**, only the application foundation (Feature 1) works: it starts, runs once per user, logs, and exits, and shows no tasks yet.
+> **Status:** early development. On **Windows**, Crontray shows the tasks of Task Scheduler and their runs, and has a tray icon, a menu, a task list, notifications, start at login, and a setup program. It has no history or settings page yet, and it forgets which failures you marked as seen when it exits. On **Linux**, only the application foundation (Feature 1) works: it starts, runs once per user, logs, and exits, and shows no tasks yet.
 
 ## What the tray colors mean
 
@@ -52,7 +52,9 @@ What can actually be observed on each platform, and what needs extra permissions
 
 Crontray uses no database. Everything is in one owner-only directory in your
 home, `~/.crontray/` (Windows: `%USERPROFILE%\.crontray\`), except the autostart
-entry that Linux desktops need while start at login is on. If you make
+entry that Linux desktops need while start at login is on, and on Windows two
+entries in your part of the registry: start at login, and the name shown above
+notifications. If you make
 `settings.toml` a link to your own file, Crontray saves to that file:
 
 | File | Purpose |
@@ -89,6 +91,41 @@ Start with:
 - [`docs/spec/project/threat-model.md`](docs/spec/project/threat-model.md)
 - [`docs/adr/`](docs/adr/) — architecture decisions
 
+### Installing on Windows
+
+The setup program `Crontray-<version>-x64-setup.exe` needs Windows 10 (1809) or
+later. There is no release yet: each run of the CI workflow has one as the
+artifact `crontray-windows-setup`. It is not signed, so Windows SmartScreen warns
+about it. It asks for whom to install:
+
+- **only for you**, without an administrator;
+- **for all users**, as administrator.
+
+Windows records the runs of tasks only while its *task history* is on, and it is
+off by default. Without it, Crontray looks every 30 seconds and sees only the
+last run of each task. There are three ways to turn it on, and each needs an
+administrator once:
+
+- during setup (already selected when you install as administrator);
+- **Turn on task history…** in the menu of the Crontray icon, which is there only
+  while it is off;
+- start Crontray as administrator once: it then turns it on by itself.
+
+Crontray itself does not need an administrator afterwards. Removing Crontray
+leaves task history on; to turn it off, choose *Disable All Tasks History* in Task
+Scheduler.
+
+Which problems you are told of can be set in `settings.toml`. All are on unless
+the file says otherwise:
+
+```toml
+[notifications]
+failure = true
+unexpected_termination = true
+missed_run = true
+scheduler_error = true
+```
+
 ### Building on Windows
 
 You need Rust with the MSVC toolchain, `pkg-config`, and the GTK4 development
@@ -103,7 +140,13 @@ cargo run --release
 ```
 
 The program needs the GTK libraries when it runs, either in the `PATH` or next
-to `crontray.exe`.
+to `crontray.exe`. To make the setup program, install
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later and run, with
+PowerShell 7:
+
+```powershell
+packaging\windows\package.ps1 -Program target\release\crontray.exe -Gtk C:\gtk -Output dist -Compiler 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+```
 
 Installation, permission, and troubleshooting guides are delivered by Feature 15.
 

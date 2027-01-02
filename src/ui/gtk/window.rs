@@ -12,7 +12,7 @@ use crate::{
         events::{AppCommand, DELIVERED_PAGES, Page},
         state::AppState,
     },
-    ui::{about::AboutViewModel, labels, tasks::TaskListViewModel},
+    ui::{View, about::AboutViewModel, labels, tasks::TaskListViewModel},
 };
 
 pub(super) struct MainWindow {
@@ -80,19 +80,27 @@ impl MainWindow {
         self.open.get()
     }
 
-    /// Brings it in front of the other windows, on `page` if one is given.
-    pub(super) fn present(&self, page: Option<Page>) {
+    /// Brings it in front of the other windows.
+    pub(super) fn present(&self, view: &View) {
+        let page = match view {
+            View::Last => None,
+            View::Page(page) => Some(*page),
+            View::Task(_) => Some(Page::AllTasks),
+        };
         if let Some(page) = page {
             self.pages.set_visible_child_name(labels::page(page));
         }
         self.window.present();
+        if let View::Task(task) = view {
+            self.tasks.select(task);
+        }
     }
 
     pub(super) fn show(&self, state: &AppState) {
         let monitor = &state.monitor;
         self.refresh.set_sensitive(!monitor.refreshing);
         self.tasks
-            .show(TaskListViewModel::new(monitor, &TimeZone::system()));
+            .show(TaskListViewModel::new(state, &TimeZone::system()));
         self.about.show(&AboutViewModel::new(monitor));
     }
 }

@@ -11,7 +11,7 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    events::SchedulerEvent,
+    events::{Candidate, SchedulerEvent},
     reducer::{Effect, EngineInput, reduce},
     state::{MonitorSnapshot, MonitorState},
 };
@@ -46,6 +46,8 @@ pub struct EngineDeps {
     pub ids: Arc<dyn IdGenerator>,
     /// Is given every new snapshot. Must not block.
     pub publish: Box<dyn Fn(MonitorSnapshot) + Send + Sync>,
+    /// Is given every problem that has just happened. Must not block.
+    pub notify: Box<dyn Fn(Candidate) + Send + Sync>,
 }
 
 struct ChannelSink(mpsc::Sender<SchedulerEvent>);
@@ -115,8 +117,14 @@ pub async fn run(
         let (next, effects) = reduce(&state, input, deps.clock.now(), &*deps.ids);
         state = next;
         // Records go to the history log once Feature 8 provides it.
-        if effects.contains(&Effect::Publish) {
-            publish_at.get_or_insert_with(|| Instant::now() + PUBLISH_DELAY);
+        for effect in effects {
+            match effect {
+                Effect::Publish => {
+                    publish_at.get_or_insert_with(|| Instant::now() + PUBLISH_DELAY);
+                }
+                Effect::Notify(candidate) => (deps.notify)(candidate),
+                Effect::RecordExecution(_) | Effect::RecordTaskChange(_) => {}
+            }
         }
     }
 }

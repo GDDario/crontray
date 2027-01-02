@@ -97,7 +97,7 @@ On 2026-12-31 the reducer, the task status, and a first engine were built for Wi
 **Contract scenarios:** CT-MON-16, CT-MON-17, CT-MON-19, CT-MON-20, CT-MON-21, CT-MON-23, CT-MON-24
 **Dependencies:** Task 4
 - [ ] Write failing contract tests with MockProvider and paused time
-- [ ] Implement
+- [ ] Implement (done with Feature 14: supervision, backoff, coalescing, and notification candidates, which the reducer decides, so that their tests need no engine)
 - [ ] Refactor; gates green
 
 ## Review checkpoint

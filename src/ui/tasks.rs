@@ -4,12 +4,16 @@ use jiff::tz::TimeZone;
 
 use super::labels;
 use crate::{
-    monitor::state::{MonitorSnapshot, ProviderState, TaskView},
+    app::state::AppState,
+    monitor::state::{ProviderState, TaskView},
     scheduler::{
         capabilities::{Capability, Support},
-        models::{Availability, ExecutionId, SchedulerKind, TaskStatus, Unavailable},
+        models::{Availability, ExecutionId, SchedulerKind, TaskId, TaskStatus, Unavailable},
     },
 };
+
+const NO_NOTIFICATIONS: &str = "Notifications cannot be shown at the moment, so problems are only visible here and in the \
+     Crontray icon.";
 
 /// Everything on the page, as plain text.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -23,6 +27,7 @@ pub struct TaskListViewModel {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TaskRow {
+    pub id: TaskId,
     pub name: String,
     /// Where the scheduler keeps it.
     pub source: String,
@@ -39,7 +44,8 @@ pub struct TaskRow {
 }
 
 impl TaskListViewModel {
-    pub fn new(monitor: &MonitorSnapshot, zone: &TimeZone) -> Self {
+    pub fn new(state: &AppState, zone: &TimeZone) -> Self {
+        let monitor = &state.monitor;
         let mut views: Vec<_> = monitor.tasks.iter().collect();
         views.sort_by_cached_key(|view| {
             let task = &view.entry.task;
@@ -56,6 +62,7 @@ impl TaskListViewModel {
                 .providers
                 .iter()
                 .flat_map(|(kind, provider)| notices(*kind, provider))
+                .chain(state.notifications_fail.then(|| NO_NOTIFICATIONS.into()))
                 .collect(),
             rows: views.into_iter().map(|view| row(view, zone)).collect(),
         }
@@ -83,6 +90,7 @@ fn row(view: &TaskView, zone: &TimeZone) -> TaskRow {
         .flatten();
 
     TaskRow {
+        id: task.id.clone(),
         name: task.name.text.clone(),
         source: task.source.0.clone(),
         scheduler: labels::scheduler(task.kind),
@@ -115,7 +123,7 @@ fn notices(kind: SchedulerKind, provider: &ProviderState) -> Vec<String> {
         if let Support::Unavailable(Unavailable::PermissionRequired { hint: Some(hint) }) =
             capabilities.support(Capability::PastHistory)
         {
-            notices.push(hint.0.into());
+            notices.push(hint.text.into());
         }
         if let Support::Poll { interval } = capabilities.support(Capability::Running) {
             notices.push(format!(
@@ -144,7 +152,7 @@ mod tests {
     use super::*;
     use crate::{
         monitor::{
-            state::TaskEntry,
+            state::{MonitorSnapshot, TaskEntry},
             status::{MonitorFlags, OverallStatus, tests::provider},
         },
         scheduler::{
@@ -168,7 +176,11 @@ mod tests {
             refreshing: false,
         };
 
-        TaskListViewModel::new(&monitor, &TimeZone::get("America/Sao_Paulo").unwrap())
+        let state = AppState {
+            monitor,
+            ..AppState::default()
+        };
+        TaskListViewModel::new(&state, &TimeZone::get("America/Sao_Paulo").unwrap())
     }
 
     fn view(task: ScheduledTask, status: TaskStatus) -> TaskView {
@@ -230,6 +242,18 @@ mod tests {
         let page = page(vec![view(task(name), TaskStatus::LastFailed)], Vec::new());
 
         assert_eq!(page.rows[0].name, name);
+    }
+
+    #[test]
+    fn missing_notifications_are_named() {
+        let state = AppState {
+            notifications_fail: true,
+            ..AppState::default()
+        };
+
+        let page = TaskListViewModel::new(&state, &TimeZone::UTC);
+
+        assert_eq!(page.notices, [NO_NOTIFICATIONS]);
     }
 
     #[test]

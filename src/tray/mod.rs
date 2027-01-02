@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use crate::{
-    app::{events::DELIVERED_PAGES, lifecycle::StateReceiver},
-    monitor::{state::MonitorSnapshot, status::StatusLevel},
+    app::{events::DELIVERED_PAGES, lifecycle::StateReceiver, state::AppState},
+    monitor::status::StatusLevel,
 };
 
 pub mod icon;
@@ -25,11 +25,12 @@ pub struct TrayView {
 }
 
 impl TrayView {
-    pub fn of(monitor: &MonitorSnapshot) -> Self {
+    pub fn of(state: &AppState) -> Self {
+        let monitor = &state.monitor;
         Self {
             level: monitor.overall.level,
             tooltip: icon::tooltip(monitor),
-            menu: menu::build(monitor, DELIVERED_PAGES),
+            menu: menu::build(state, DELIVERED_PAGES),
         }
     }
 }
@@ -48,7 +49,7 @@ pub trait TrayHost: Send + Sync {
 pub async fn follow(mut state: StateReceiver, host: Arc<dyn TrayHost>) {
     let mut shown = None;
     loop {
-        let view = TrayView::of(&state.snapshot().monitor);
+        let view = TrayView::of(&state.snapshot());
         if shown.as_ref() != Some(&view) {
             host.show(view.clone());
             shown = Some(view);
@@ -70,10 +71,13 @@ mod tests {
 
     use super::*;
     use crate::{
-        app::state::{AppState, AppWarning, AppWarningKind, WarningSubject},
-        monitor::status::{
-            MonitorFlags, OverallStatus,
-            tests::{provider, view},
+        app::state::{AppWarning, AppWarningKind, WarningSubject},
+        monitor::{
+            state::MonitorSnapshot,
+            status::{
+                MonitorFlags, OverallStatus,
+                tests::{provider, view},
+            },
         },
         scheduler::{capabilities::ProviderHealth, models::TaskStatus},
     };

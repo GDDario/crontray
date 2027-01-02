@@ -759,6 +759,7 @@ mod tests {
 
         let debug = Settings {
             log_level: LogLevel::Debug,
+            ..Settings::default()
         };
         store.save(&Settings::default()).unwrap();
         fs::write(&file, "future_option = 7\n").unwrap();

@@ -40,9 +40,21 @@ pub enum Unavailable {
     Hidden,
 }
 
-/// What would grant access, in words for the user.
+/// What would grant access.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
-pub struct AccessHint(pub &'static str);
+pub struct AccessHint {
+    /// In words for the user.
+    pub text: &'static str,
+    /// What Crontray itself can do about it when the user asks for it.
+    pub remedy: Option<Remedy>,
+}
+
+/// Something that Crontray can turn on for the user.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+pub enum Remedy {
+    /// The history that Windows keeps of the runs of tasks (ADR 0008).
+    TaskHistory,
+}
 
 impl<T> Availability<T> {
     /// A value that the scheduler did not report.

@@ -9,8 +9,8 @@ use crate::{
     scheduler::{
         capabilities::ProviderHealth,
         models::{
-            AttentionReason, Availability, ExecutionResult, FailureReason, SchedulerKind,
-            SkipReason, TaskExecution, TaskStatus, Unavailable, UnknownReason,
+            AttentionReason, Availability, ExecutionResult, ExitStatus, FailureReason,
+            SchedulerKind, SkipReason, TaskExecution, TaskStatus, Unavailable, UnknownReason,
         },
     },
 };
@@ -156,6 +156,14 @@ pub fn time(at: UtcTimestamp, zone: &TimeZone) -> String {
 
 /// How a run ended, with the code that its scheduler gave.
 pub fn result(run: &TaskExecution) -> String {
+    if let Some(ExitStatus::Signal(number)) = run.exit.known()
+        && run.is_unexpected_termination()
+    {
+        return match signal(*number) {
+            Some(name) => format!("Killed by signal {number} ({name})"),
+            None => format!("Killed by signal {number}"),
+        };
+    }
     let text = match run.result() {
         ExecutionResult::InProgress => "Running",
         ExecutionResult::ConfirmedSuccess(_) => return "Succeeded".into(),
@@ -182,4 +190,24 @@ pub fn result(run: &TaskExecution) -> String {
         None => format!("{text} with code {:#010X}", reported.code),
     }
     .replace("0X", "0x")
+}
+
+/// The names of the signals that end programs, whose numbers are the same on
+/// every Linux.
+fn signal(number: i32) -> Option<&'static str> {
+    Some(match number {
+        1 => "SIGHUP",
+        2 => "SIGINT",
+        3 => "SIGQUIT",
+        4 => "SIGILL",
+        5 => "SIGTRAP",
+        6 => "SIGABRT",
+        8 => "SIGFPE",
+        9 => "SIGKILL",
+        11 => "SIGSEGV",
+        13 => "SIGPIPE",
+        14 => "SIGALRM",
+        15 => "SIGTERM",
+        _ => return None,
+    })
 }

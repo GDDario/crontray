@@ -49,7 +49,7 @@ Feature: Performance and release
 
     Examples:
       | os           | artifact        |
-      | Windows 11   | the MSI         |
+      | Windows 11   | the setup program for the current user |
 
   @CT-REL-06 @req:REQ-REL-005 @integration
   Scenario: A vulnerable or disallowed dependency blocks the release
